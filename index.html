@@ -866,7 +866,9 @@ function loadJS(src){return new Promise((ok,no)=>{const s=document.createElement
 function loginBanner(show){const box=$("#inbox");box.querySelector(".login")?.remove();if(!show)return;
   const d=document.createElement("div");d.className="inb login";const sp=document.createElement("span");sp.textContent="Masuk dengan akun Google agar data tersimpan di awan dan sinkron di semua perangkat.";
   const b=document.createElement("button");b.className="btn p";b.type="button";b.textContent="Masuk dengan Google";b.onclick=signIn;d.append(sp,b);box.prepend(d)}
-async function signIn(){const pr=new firebase.auth.GoogleAuthProvider();try{await firebase.auth().signInWithPopup(pr)}catch(e){if(e&&/popup|operation-not-supported/i.test(e.code||""))firebase.auth().signInWithRedirect(pr);else toast("Gagal masuk: "+(e.code||e.message||e),false)}}
+async function signIn(){const pr=new firebase.auth.GoogleAuthProvider();pr.setCustomParameters({prompt:"select_account"});
+  if(matchMedia("(any-pointer:coarse)").matches){setSync("Mengalihkan ke Google…");return firebase.auth().signInWithRedirect(pr).catch(e=>toast("Gagal masuk: "+(e.code||e.message),false))}
+  try{await firebase.auth().signInWithPopup(pr)}catch(e){if(e&&/popup|operation-not-supported/i.test(e.code||""))firebase.auth().signInWithRedirect(pr);else toast("Gagal masuk: "+(e.code||e.message||e),false)}}
 window.acctBox=()=>{if(!useFB)return;const a=document.createElement("div");a.className="box";a.style.marginTop="18px";
   if(fbUser){a.innerHTML='<b>Akun</b><p class="note" style="margin:4px 0 10px"></p><button type="button" class="btn" id="acOut">Keluar</button>';a.querySelector("p").textContent="Masuk sebagai "+(fbUser.email||fbUser.displayName||"pengguna")+". Data tersimpan di Firebase dan sinkron antarperangkat.";}
   else a.innerHTML='<b>Akun</b><p class="note" style="margin:4px 0 10px">Belum masuk. Data hanya tersimpan di perangkat ini.</p><button type="button" class="btn p" id="acIn">Masuk dengan Google</button>';

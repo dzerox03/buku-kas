@@ -32,6 +32,15 @@ Di Firebase, buka **Authentication → Settings → Authorized domains → Add d
 
 Tanpa langkah ini, tombol **Masuk dengan Google** akan menampilkan galat `auth/unauthorized-domain`.
 
+Tambahkan juga alamat pengalihan login di Google Cloud. Browser modern memblokir penyimpanan pihak ketiga, jadi aplikasi melakukan login lewat domain Vercel sendiri, dan `vercel.json` meneruskan `/__/auth/` ke Firebase.
+
+1. Buka https://console.cloud.google.com/apis/credentials dan pilih proyek Firebase Anda (`buku-kas-466b4`).
+2. Di **OAuth 2.0 Client IDs**, klik **Web client (auto created by Google Service)**.
+3. Di **Authorized redirect URIs**, klik **Add URI**, lalu isi `https://<domain-vercel-anda>/__/auth/handler`, misalnya `https://buku-kas-er.vercel.app/__/auth/handler`.
+4. Tekan **Save**, lalu tunggu beberapa menit sampai berlaku.
+
+Kalau nama domain Vercel diganti, ulangi langkah ini dan langkah Authorized domains di atas untuk domain yang baru.
+
 ## 4. Pindahkan data dari versi Claude
 
 1. Di versi Claude, buka **Kategori → Cadangan data → Salin cadangan**, lalu simpan teksnya.

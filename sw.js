@@ -1,5 +1,5 @@
 // Service worker: aplikasi tetap terbuka saat tidak ada sinyal.
-const CACHE = "bukukas-v2";
+const CACHE = "bukukas-v3";
 const SHELL = ["./", "index.html", "config.js", "manifest.json", "icon-192.png", "icon-512.png"];
 self.addEventListener("install", e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL))); self.skipWaiting(); });
 self.addEventListener("activate", e => {
@@ -9,6 +9,8 @@ self.addEventListener("activate", e => {
 self.addEventListener("fetch", e => {
   const u = new URL(e.request.url);
   if (e.request.method !== "GET") return;
+  // Halaman login Firebase (/__/auth, /__/firebase) jangan disentuh service worker.
+  if (u.pathname.startsWith("/__/")) return;
   // Data Firebase tidak lewat cache ini (Firestore punya penyimpanan luring sendiri).
   if (/googleapis\.com$|firebaseapp\.com$/.test(u.hostname) && !u.hostname.startsWith("fonts.")) return;
   if (u.origin === location.origin) {
