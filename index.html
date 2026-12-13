@@ -912,6 +912,9 @@ function openBook(id){
     if(e.code==="permission-denied"&&!own){toast("Akses ke buku ini sudah dicabut",false);try{localStorage.removeItem("bukukas.book")}catch(x){}openBook("b_"+fbUser.uid)}
     else{setSync("Gagal tersambung: "+(e.code||"error"));toast("Firebase menolak akses. Periksa aturan Firestore.",false)}});
 }
+function rulesHint(show){const box=$("#inbox");box.querySelector(".rh")?.remove();if(!show)return;
+  const d=document.createElement("div");d.className="inb rh";d.style.borderColor="var(--red)";
+  d.innerHTML='<span><b>Firebase menolak akses (permission-denied).</b> Aturan keamanan Firestore belum memakai versi terbaru. Salin seluruh isi file <b>firestore.rules</b> dari GitHub ke Firebase → Firestore Database → Rules, tekan <b>Publish</b>, lalu muat ulang halaman ini. Data di perangkat ini aman dan akan dipindahkan setelahnya.</span>';box.prepend(d)}
 async function startUser(u){
   await ensureOwnBook(u);
   let first=true;
@@ -922,11 +925,12 @@ async function startUser(u){
       const pick=books.find(b=>b.id===pref)||shared||books.find(b=>b.owner===u.uid)||books[0];
       if(shared&&pick.id===shared.id)try{localStorage.setItem("bukukas.seen."+shared.id,"1")}catch(e){}
       if(pick)openBook(pick.id)}else bookBanner()},
-    e=>{toast("Gagal membaca daftar buku: "+(e.code||e.message),false)});
+    e=>{if(e.code==="permission-denied"){setSync("Aturan Firestore belum diperbarui");rulesHint(true)}else toast("Gagal membaca daftar buku: "+(e.code||e.message),false)});
 }
 window.__byEmail=()=>fbUser?myEmail():"";
 window.acctBox=()=>{if(!useFB)return;const a=document.createElement("div");a.className="box";a.style.marginTop="18px";
   if(!fbUser){a.innerHTML='<b>Akun</b><p class="note" style="margin:4px 0 10px">Belum masuk. Data hanya tersimpan di perangkat ini.</p><button type="button" class="btn p" id="acIn">Masuk dengan Google</button>';$("#sheet").append(a);$("#acIn").onclick=signIn;return}
+  if(!book){a.innerHTML='<b>Akun</b><p class="note" style="margin:4px 0 10px"></p><button type="button" class="btn" id="acOut">Keluar akun</button>';a.querySelector("p").textContent="Masuk sebagai "+(fbUser.email||"pengguna")+". Buku kas belum bisa dibuka karena aturan Firestore belum diperbarui, jadi pengguna belum bisa ditambahkan.";$("#sheet").append(a);$("#acOut").onclick=async()=>{await firebase.auth().signOut();close()};return}
   const own=book&&book.owner===fbUser.uid,em=book?.emails||[];
   a.innerHTML=`<b>Pengguna buku ini</b>
   <p class="note" style="margin:4px 0 8px">Semua pengguna di daftar ini bisa melihat, menambah, mengubah, dan menghapus data di buku ini, serta mengatur penggunanya.</p>
@@ -961,7 +965,7 @@ if(useFB)(async()=>{try{
   firebase.auth().onAuthStateChanged(u=>{
     [unsub,unsubBook,unsubBooks].forEach(f=>f&&f());unsub=unsubBook=unsubBooks=null;col=null;ready=false;fbUser=u;book=null;books=[];
     if(!u){S=new Map();lsLoad();render();setSync("Di perangkat ini · belum masuk");loginBanner(true);$("#inbox .bk")?.remove();return}
-    loginBanner(false);setSync("Menyambungkan…");
+    loginBanner(false);rulesHint(false);setSync("Menyambungkan…");S=new Map();lsLoad();render();
     startUser(u).catch(e=>{setSync("Gagal tersambung: "+(e.code||"error"));toast("Firebase menolak akses. Periksa aturan Firestore (versi terbaru di firestore.rules).",false)});
   });
 }catch(e){setSync("Firebase gagal dimuat · data di perangkat ini");console.error(e)}})();
