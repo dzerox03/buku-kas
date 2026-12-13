@@ -49,6 +49,15 @@ Kalau nama domain Vercel diganti, ulangi langkah ini dan langkah Authorized doma
 
 > Jangan commit file cadangan ke repositori, karena berisi data keuangan pribadi. Pola nama `cadangan*.json` dan `bukukas-cadangan-*.json` sudah diabaikan lewat `.gitignore`.
 
+## Akun dan transfer
+
+Akun adalah tempat saldo disimpan, misalnya Tunai, rekening BRI, atau DANA. Akun diatur di **Pengaturan → Akun → Kelola akun**, berisi nama, jenis, dan saldo awal. Akun yang sudah dipakai transaksi tidak bisa dihapus, tetapi bisa diarsipkan.
+
+- Setiap pemasukan dan pengeluaran dicatat ke satu akun.
+- **Transfer** memindahkan saldo antarakun dan tidak dihitung sebagai pemasukan atau pengeluaran.
+- Transaksi yang dicatat sebelum fitur akun ada otomatis masuk ke akun **Tunai**.
+- Saldo kas di bagian atas adalah total saldo semua akun. Rinciannya tampil di **Ringkasan → Saldo per akun**, dan daftar transaksi bisa disaring per akun.
+
 ## 5. Berbagi buku kas dengan pengguna lain (misalnya pasangan)
 
 1. Buka **Pengaturan**, lalu gulir ke **Pengguna buku ini**.

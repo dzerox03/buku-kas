@@ -113,6 +113,7 @@ h2{font-size:20px;margin:24px 0 10px}
 <main>
 <div id="inbox"></div>
 <section id="v-ringkasan">
+  <div class="panel" id="accPanel" style="margin-bottom:20px" hidden></div>
   <div class="monthbar"><button class="ib mprev" aria-label="Bulan sebelumnya">‹</button><b class="mlabel"></b><button class="ib mnext" aria-label="Bulan berikutnya">›</button></div>
   <div class="panel rtmini" id="rtMini" hidden></div>
   <div class="grid2">
@@ -144,6 +145,9 @@ h2{font-size:20px;margin:24px 0 10px}
 .tsum b{font-family:"Space Grotesk",sans-serif;font-size:clamp(15px,3.6vw,19px);color:var(--ink)}.tsum b.in{color:var(--gd)}
 .tnote{font-size:12px;color:var(--mut);text-align:center;margin-top:6px}
 .tl.list,.tl{border-top:0}
+[hidden]{display:none!important}
+.amt.tf{color:var(--mut)}.amt.neg{color:var(--red)}
+.seg.seg3x{grid-template-columns:repeat(3,minmax(0,1fr))}
 .dgap{height:10px;background:var(--mist);margin:0 calc(-1 * max(5vw,16px))}
 .dg{display:grid;grid-template-columns:auto auto auto minmax(0,1fr) auto;gap:8px;align-items:center;padding:10px 4px 8px;border-bottom:1px solid var(--line)}
 .dg .dn{font-family:"Space Grotesk",sans-serif;font-size:26px;line-height:1}
@@ -169,7 +173,8 @@ h2{font-size:20px;margin:24px 0 10px}
   <div class="monthbar"><button class="ib mprev" aria-label="Bulan sebelumnya">‹</button><b class="mlabel"></b><button class="ib mnext" aria-label="Bulan berikutnya">›</button></div>
   <div class="tools">
     <input id="q" type="search" placeholder="Cari catatan atau kategori">
-    <select id="fType" aria-label="Jenis"><option value="">Semua</option><option value="in">Pemasukan</option><option value="out">Pengeluaran</option></select>
+    <select id="fType" aria-label="Jenis"><option value="">Semua</option><option value="in">Pemasukan</option><option value="out">Pengeluaran</option><option value="tf">Transfer</option></select>
+    <select id="fAcc" aria-label="Akun"></select>
     <button class="ib" id="copyCsv" style="width:auto;padding:0 14px;font-size:15px">Salin CSV</button>
   </div>
   <div class="sumline" id="txSum"></div>
@@ -346,7 +351,8 @@ function setSync(t){$("#sync").textContent=t;const s2=$("#sync2");if(s2)s2.textC
 /* ---------- perhitungan ---------- */
 function totals(){
   const tx=all("tx");let saldo=0,mi=0,mo=0;
-  for(const t of tx){const a=t.t==="in"?t.amt:-t.amt;if(!t.nc)saldo+=a;if(!t.x&&t.d.startsWith(month)){t.t==="in"?mi+=t.amt:mo+=t.amt}}
+  saldo+=all("ac").reduce((s,a)=>s+(a.init||0),0);
+  for(const t of tx){if(t.t==="tf")continue;const a=t.t==="in"?t.amt:-t.amt;if(!t.nc)saldo+=a;if(!t.x&&t.d.startsWith(month)){t.t==="in"?mi+=t.amt:mo+=t.amt}}
   const aset=all("as").filter(a=>!a.sold).reduce((s,a)=>s+(a.val??a.cost),0);
   const cm=today().slice(0,7),rtLeft=rtFor(cm).filter(r=>r.t==="out"&&!rtPaid(r,cm)).reduce((s,r)=>s+r.amt,0);
   const lo=all("lo"),recv=lo.filter(l=>l.dir==="piutang").reduce((s,l)=>s+loLeft(l),0),owe=lo.filter(l=>l.dir==="utang").reduce((s,l)=>s+loLeft(l),0);
@@ -359,6 +365,16 @@ function loLeft(l){return l.status==="forgiven"?0:Math.max(0,l.amt-loPaid(l))}
 function crLoan(a){return a&&a.crId?S.get(a.crId):null}
 function instInfo(l){const n=l.inst?.n||1,done=loPays(l).length,left=loLeft(l),per=Math.round(l.amt/n);return{n,done,left,per,next:Math.min(done+1,n)}}
 function instSplit(l,amt){const I=instInfo(l);const pk=Math.min(I.left,amt,I.done+1>=I.n?I.left:I.per);return{pk,mg:Math.max(0,amt-pk)}}
+const ACC_T={tunai:"Tunai",bank:"Bank",ewallet:"Dompet digital",lainnya:"Lainnya"};
+function accs(withArch){let L=all("ac");if(!S.get("ac_default")&&(!L.length||all("tx").some(t=>!t.acc||t.acc==="ac_default"||t.acc2==="ac_default")))L=[{id:"ac_default",k:"ac",name:"Tunai",type:"tunai",init:0,ts:0,virtual:true},...L];
+  L=L.sort((a,b)=>(a.ts||0)-(b.ts||0));return withArch?L:L.filter(a=>!a.archived)}
+const accOf=t=>t.acc||"ac_default";
+function accName(id){const a=S.get(id);return a?a.name:id==="ac_default"?"Tunai":"(akun terhapus)"}
+function accBal(id){const a=S.get(id);let b=a?.init||0;for(const t of all("tx")){if(t.t==="tf"){if(t.acc===id)b-=t.amt;if(t.acc2===id)b+=t.amt;continue}if(t.nc)continue;if(accOf(t)===id)b+=t.t==="in"?t.amt:-t.amt}return b}
+function defAcc(){let p=null;try{p=localStorage.getItem("bukukas.acc")}catch(e){}const L=accs();return(L.find(a=>a.id===p)||L[0]).id}
+function accOpts(v){const L=accs(),cur=v||defAcc(),extra=v&&!L.some(a=>a.id===v)?[{id:v,name:accName(v)}]:[];return L.concat(extra).map(a=>`<option value="${esc(a.id)}"${a.id===cur?" selected":""}>${esc(a.name)}</option>`).join("")}
+const accSel=(id,v,label="Akun")=>`<div class="f"><label for="${id}">${label}</label><select id="${id}">${accOpts(v)}</select></div>`;
+const rememberAcc=id=>{try{localStorage.setItem("bukukas.acc",id)}catch(e){}};
 function rtFor(m){return all("rt").filter(r=>(r.active!==false||(r.endM&&m<=r.endM))&&(r.start||"0000-00")<=m).sort((a,b)=>a.day-b.day||a.name.localeCompare(b.name))}
 function rtPaid(r,m){return all("tx").find(t=>t.rtId===r.id&&t.d.startsWith(m))}
 function dueOf(r,m){const[y,mm]=m.split("-").map(Number),last=new Date(y,mm,0).getDate();return m+"-"+String(Math.min(r.day,last)).padStart(2,"0")}
@@ -374,7 +390,7 @@ function render(){
   const cur=month===today().slice(0,7);
   $("#hInL").textContent="Pemasukan "+(cur?"bulan ini":mLabel(month));$("#hOutL").textContent="Pengeluaran "+(cur?"bulan ini":mLabel(month));
   $$(".mlabel").forEach(e=>e.textContent=mLabel(month));setTimeout(markSel);
-  rRingkasan(T);rTx();rRt();rLo(T);rAset();rPlan(T);
+  rAcc();rRingkasan(T);rTx();rRt();rLo(T);rAset();rPlan(T);
 }
 function rRingkasan(T){
   pie("#pieOut","out");pie("#pieIn","in");
@@ -436,17 +452,22 @@ function rLo(T){
 const fmtS=d=>{if(!d)return"";const[y,m,dd]=d.split("-");return +dd+" "+BLN[+m-1]+" "+y.slice(2)};
 const gh=(title,n,r1,r2,c1="di",c2="do")=>`<div class="dg"><b class="dn gt">${title}</b>${n?`<span class="wd n">${n}</span>`:"<span></span>"}<span></span><span class="num ${c1}">${r1||""}</span><span class="num ${c2}">${r2||""}</span></div>`;
 const grp=(parts)=>parts.filter(x=>x.rows.length).map((x,i)=>(i?'<div class="dgap"></div>':"")+x.head+x.rows.join("")).join("");
+function rAcc(){const L=accs(true).filter(a=>!a.archived||accBal(a.id)),el=$("#accPanel");el.hidden=L.length<2&&!all("ac").length;if(el.hidden)return;
+  el.innerHTML=`<h3 style="display:flex;justify-content:space-between;gap:10px;align-items:baseline">Saldo per akun<a href="#" id="accMng" style="font-size:14px;color:var(--gd)">Kelola</a></h3><div class="tl">${L.map(a=>{const b=accBal(a.id);return`<button type="button" class="row" data-acf="${esc(a.id)}"><span class="c">${esc(ACC_T[a.type]||"Lainnya")}</span><span class="t">${esc(a.name)}</span><span class="amt${b<0?" neg":""}">${rp(b)}</span></button>`}).join("")}</div>`;
+  $("#accMng").onclick=e=>{e.preventDefault();accList()};
+  el.querySelectorAll("[data-acf]").forEach(b=>b.onclick=()=>{$("#fAcc").innerHTML=`<option value="${esc(b.dataset.acf)}"></option>`;$("#fAcc").value=b.dataset.acf;rTx();location.hash="transaksi";scrollTo(0,0)})}
 function rTx(){
   const q=$("#q").value.trim().toLowerCase(),ft=$("#fType").value;
-  const list=all("tx").filter(t=>t.d.startsWith(month)&&(!ft||t.t===ft)&&(!q||(t.note+" "+t.cat).toLowerCase().includes(q))).sort((a,b)=>b.d.localeCompare(a.d)||b.ts-a.ts);
-  let i=0,o=0,xi=0;list.forEach(t=>{if(t.x){xi++;return}t.t==="in"?i+=t.amt:o+=t.amt});
+  const fa=$("#fAcc").value,L0=accs(true);$("#fAcc").innerHTML='<option value="">Semua akun</option>'+L0.map(a=>`<option value="${esc(a.id)}"${a.id===fa?" selected":""}>${esc(a.name)}</option>`).join("");$("#fAcc").value=fa;$("#fAcc").hidden=L0.length<2;
+  const list=all("tx").filter(t=>t.d.startsWith(month)&&(!ft||t.t===ft)&&(!fa||(t.t==="tf"?t.acc===fa||t.acc2===fa:!t.nc&&accOf(t)===fa))&&(!q||(t.note+" "+t.cat).toLowerCase().includes(q))).sort((a,b)=>b.d.localeCompare(a.d)||b.ts-a.ts);
+  let i=0,o=0,xi=0;list.forEach(t=>{if(t.x){if(t.dbId)xi++;return}t.t==="in"?i+=t.amt:o+=t.amt});
   $("#txSum").innerHTML=`<div class="tsum"><div><span>Pemasukan</span><b class="num in">${rp(i)}</b></div><div><span>Pengeluaran</span><b class="num">${rp(o)}</b></div><div><span>Selisih</span><b class="num">${rp(i-o)}</b></div></div><div class="tnote">${list.length} transaksi${xi?` · ${xi} utang piutang tidak dihitung`:""}</div>`;
   const HARI=["Min","Sen","Sel","Rab","Kam","Jum","Sab"],day={};
   list.forEach(t=>{const d=day[t.d]||(day[t.d]={i:0,o:0});if(!t.x)t.t==="in"?d.i+=t.amt:d.o+=t.amt});
   let last="",h="";
   for(const t of list){if(t.d!==last){const[y,m,dd]=t.d.split("-"),wd=new Date(+y,+m-1,+dd).getDay(),D=day[t.d];
       h+=`${last?'<div class="dgap"></div>':""}<div class="dg"><b class="dn">${+dd}</b><span class="wd${wd===0?" sun":wd===6?" sat":""}">${HARI[wd]}</span><span class="my">${m}.${y}</span><span class="num di">${D.i?rp(D.i):""}</span><span class="num do">${D.o?rp(D.o):""}</span></div>`;last=t.d}
-    h+=`<button type="button" class="row" data-tx="${esc(t.id)}"><span class="c">${esc(t.cat)}</span><span class="t">${esc(t.note||t.cat)}${t.assetId?'<span class="tag">Aset</span>':""}${t.planId?'<span class="tag">Rencana</span>':""}${t.rtId?'<span class="tag">Rutin</span>':""}${t.dbId?`<span class="tag">${t.nc?"Non-kas":esc(t.cat)}</span>`:""}</span><span class="amt ${t.t}">${t.t==="in"?"+":"−"}${rp(t.amt).slice(0)}</span></button>`}
+    h+=`<button type="button" class="row" data-tx="${esc(t.id)}"><span class="c">${t.t==="tf"?"Transfer":esc(t.cat)}</span><span class="t">${esc(t.note||(t.t==="tf"?"Transfer":t.cat))}${t.assetId?'<span class="tag">Aset</span>':""}${t.planId?'<span class="tag">Rencana</span>':""}${t.rtId?'<span class="tag">Rutin</span>':""}${t.dbId?`<span class="tag">${t.nc?"Non-kas":esc(t.cat)}</span>`:""}</span>${t.t==="tf"?`<span class="tag">${esc(accName(t.acc))} → ${esc(accName(t.acc2))}</span>`:""}</span><span class="amt ${t.t}">${t.t==="tf"?"":t.t==="in"?"+":"−"}${rp(t.amt)}</span></button>`}
   $("#txList").innerHTML=h||`<p class="empty">Belum ada transaksi. Tekan “+ Catat” untuk mulai.</p>`;
 }
 function rAset(){
@@ -490,8 +511,9 @@ let selId=null;function markSel(){$$(".row.sel").forEach(r=>r.classList.remove("
 function txForm(t={},pre={}){
   const ed=!!t.id,ty=t.t||pre.t||"out",as=t.assetId?S.get(t.assetId):null;
   open(`<h3>${ed?"Ubah transaksi":"Catat transaksi"}</h3>${ed&&t.by?`<p class="note" style="margin:-8px 0 10px">Terakhir dicatat oleh ${esc(t.by)}</p>`:""}
-  <div class="seg"><button type="button" data-ty="out" aria-pressed="${ty==="out"}">Pengeluaran</button><button type="button" data-ty="in" aria-pressed="${ty==="in"}">Pemasukan</button></div>
+  <div class="seg seg3x"><button type="button" data-ty="out" aria-pressed="${ty==="out"}">Pengeluaran</button><button type="button" data-ty="in" aria-pressed="${ty==="in"}">Pemasukan</button><button type="button" data-ty="tf" aria-pressed="${ty==="tf"}">Transfer</button></div>
   <div class="f"><label for="fA">Jumlah (Rp)</label>${money("fA",t.amt||pre.amt)}</div>
+  <div class="f2">${accSel("fAcc1",t.acc||pre.acc)}<div class="f" id="toWrap"><label for="fAcc2">Ke akun</label><select id="fAcc2">${accOpts(t.acc2||accs().map(a=>a.id).find(x=>x!==(t.acc||pre.acc||defAcc())))}</select></div></div>
   <div class="f2"><div class="f"><label for="fD">Tanggal</label><input id="fD" type="date" required value="${t.d||pre.d||today()}"></div>
   <div class="f"><label for="fC">Kategori</label><select id="fC"></select></div></div>
   <div class="f"><label for="fN">Catatan</label><div class="ac"><input id="fN" value="${esc(t.note||pre.note||"")}" placeholder="mis. Beli beras 10 kg" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="fNL"><div class="acl" id="fNL" role="listbox" hidden></div></div></div>
@@ -501,14 +523,17 @@ function txForm(t={},pre={}){
   <div class="f"><label for="fAQ">Berat (gram)</label><input id="fAQ" inputmode="decimal" value="${as?.qty?String(as.qty).replace(".",","):""}" placeholder="opsional"></div></div></div></div>
   <div class="acts">${ed?'<button type="button" class="btn d" id="fDel">Hapus</button>':'<button type="button" class="btn" data-x>Batal</button>'}<button class="btn p">Simpan</button></div>`);
   let cur=ty;
-  const setTy=v=>{cur=v;$$("[data-ty]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.ty===v));$("#fC").innerHTML=opts(v==="in"?catIn():catOut(),t.cat||pre.cat||(v==="out"&&pre.asset?"Pembelian Aset":""));$("#asWrap").hidden=v==="in";tog()};
-  const tog=()=>{$("#asBox").hidden=!$("#fIsA").checked||cur==="in"};
+  const setTy=v=>{cur=v;$$("[data-ty]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.ty===v));if(v!=="tf")$("#fC").innerHTML=opts(v==="in"?catIn():catOut(),t.t===v?t.cat:pre.cat||(v==="out"&&pre.asset?"Pembelian Aset":""));
+    $("#fC").closest(".f").hidden=v==="tf";$("#toWrap").hidden=v!=="tf";$('label[for="fAcc1"]').textContent=v==="tf"?"Dari akun":"Akun";$("#asWrap").hidden=v!=="out";tog()};
+  const tog=()=>{$("#asBox").hidden=!$("#fIsA").checked||cur!=="out"};
   $$("[data-ty]").forEach(b=>b.onclick=()=>setTy(b.dataset.ty));
-  noteAC(()=>cur,t.id,(o)=>{if(o.t!==cur)setTy(o.t);if([...$("#fC").options].some(x=>x.value===o.cat))$("#fC").value=o.cat;if(!num($("#fA").value))$("#fA").value=nf.format(o.amt)});$("#fIsA").onchange=()=>{tog();if($("#fIsA").checked){if(!$("#fAN").value)$("#fAN").value=$("#fN").value;$("#fC").value="Pembelian Aset"}};setTy(ty);
+  noteAC(()=>cur,t.id,(o)=>{if(o.t!==cur)setTy(o.t);if(o.acc&&[...$("#fAcc1").options].some(x=>x.value===o.acc))$("#fAcc1").value=o.acc;if(o.t==="tf"&&o.acc2)$("#fAcc2").value=o.acc2;if([...$("#fC").options].some(x=>x.value===o.cat))$("#fC").value=o.cat;if(!num($("#fA").value))$("#fA").value=nf.format(o.amt)});$("#fIsA").onchange=()=>{tog();if($("#fIsA").checked){if(!$("#fAN").value)$("#fAN").value=$("#fN").value;$("#fC").value="Pembelian Aset"}};setTy(ty);
   if(ed)$("#fDel").onclick=()=>{const gone=[t];if(t.assetId&&S.get(t.assetId))gone.push(S.get(t.assetId));gone.forEach(o=>del(o.id));if(t.planId&&S.get(t.planId))put(t.planId,{...S.get(t.planId),done:false,txId:null,doneD:null});close();render();undoFn=null;lastDel=gone;toast("Transaksi dihapus",true)};
   $("#sheet").onsubmit=e=>{e.preventDefault();const amt=num($("#fA").value);if(!amt){$("#fA").focus();return}
-    const id=t.id||nid("t"),o={k:"tx",t:cur,amt,d:$("#fD").value||today(),cat:$("#fC").value,note:$("#fN").value.trim(),ts:t.ts||Date.now(),assetId:t.assetId||null,planId:t.planId||pre.planId||null,rtId:t.rtId||pre.rtId||null};
-    const wantA=cur==="out"&&$("#fIsA").checked;
+    const acc=$("#fAcc1").value;if(cur==="tf"&&acc===$("#fAcc2").value){toast("Akun asal dan tujuan harus berbeda",false);return}rememberAcc(acc);
+    const id=t.id||nid("t"),o={k:"tx",t:cur,amt,d:$("#fD").value||today(),cat:cur==="tf"?"Transfer":$("#fC").value,note:$("#fN").value.trim(),ts:t.ts||Date.now(),acc,assetId:t.assetId||null,planId:t.planId||pre.planId||null,rtId:t.rtId||pre.rtId||null};
+    if(cur==="tf"){o.acc2=$("#fAcc2").value;o.x=true;o.nc=true;o.assetId=null;o.planId=null}
+    const wantA=cur==="out"&&$("#fIsA").checked;if(cur==="tf"&&t.assetId&&S.get(t.assetId))del(t.assetId);
     if(wantA){const aid=o.assetId||nid("a"),old=S.get(aid)||{};put(aid,{k:"as",name:$("#fAN").value.trim()||o.note||o.cat,cat:$("#fAC").value,d:o.d,cost:amt,val:old.val==null||old.val===old.cost?amt:old.val,txId:id,ts:old.ts||Date.now(),sold:!!old.sold,qty:dec($("#fAQ").value)||null,note:old.note||""});o.assetId=aid}
     else if(o.assetId){del(o.assetId);o.assetId=null}
     put(id,o);
@@ -614,6 +639,7 @@ function rtForm(r={}){
   open(`<h3>${ed?"Ubah pengeluaran rutin":"Pengeluaran rutin bulanan"}</h3>
   <div class="seg"><button type="button" data-ty="out" aria-pressed="${ty==="out"}">Pengeluaran</button><button type="button" data-ty="in" aria-pressed="${ty==="in"}">Pemasukan</button></div>
   <div class="f"><label for="rN">Nama</label><input id="rN" required value="${esc(r.name||"")}" placeholder="mis. Listrik rumah kuala"></div>
+  ${accSel("rAc",r.acc,"Dibayar dari / masuk ke akun")}
   <div class="f2"><div class="f"><label for="rA">Jumlah per bulan</label>${money("rA",r.amt)}</div>
   <div class="f"><label for="rC">Kategori</label><select id="rC"></select></div></div>
   <div class="f2"><div class="f"><label for="rD">Jatuh tempo tiap tanggal</label><select id="rD">${[...Array(31)].map((_,i)=>`<option${(r.day||1)===i+1?" selected":""}>${i+1}</option>`).join("")}</select></div>
@@ -625,7 +651,7 @@ function rtForm(r={}){
   $$("[data-ty]").forEach(b=>b.onclick=()=>setTy(b.dataset.ty));setTy(ty);
   if(ed)$("#rDel").onclick=()=>{del(r.id);close();render();undoFn=null;lastDel=[r];toast("Pengeluaran rutin dihapus; transaksi lama tetap ada",true)};
   $("#sheet").onsubmit=e=>{e.preventDefault();const amt=num($("#rA").value);if(!amt){$("#rA").focus();return}
-    put(r.id||nid("r"),{...r,k:"rt",t:cur,name:$("#rN").value.trim(),amt,cat:$("#rC").value,day:+$("#rD").value,start:$("#rS").value||today().slice(0,7),active:$("#rOn").checked,ts:r.ts||Date.now()});
+    put(r.id||nid("r"),{...r,k:"rt",t:cur,acc:$("#rAc").value,name:$("#rN").value.trim(),amt,cat:$("#rC").value,day:+$("#rD").value,start:$("#rS").value||today().slice(0,7),active:$("#rOn").checked,ts:r.ts||Date.now()});
     close();render();toast("Pengeluaran rutin disimpan",false)};
 }
 function loForm(l={}){
@@ -634,7 +660,7 @@ function loForm(l={}){
   <div class="seg"><button type="button" data-dr="piutang" aria-pressed="${dir0==="piutang"}">Piutang · saya meminjamkan</button><button type="button" data-dr="utang" aria-pressed="${dir0==="utang"}">Utang · saya meminjam</button></div>
   ${ed?`<div class="box"><div class="sumline" style="margin:0"><span>Pokok <b class="num">${rp(l.amt)}</b></span><span>Dibayar <b class="num">${rp(paid)}</b></span><span>Sisa <b class="num">${rp(left)}</b></span></div>
   ${pays.length?`<div class="pays" style="margin-top:10px;background:var(--card)">${pays.map(t=>`<div class="pay"><span>${fmtD(t.d)}</span><span class="num">${rp(t.amt)}</span><button type="button" class="ib" data-pdel="${esc(t.id)}" aria-label="Hapus pembayaran">×</button></div>`).join("")}</div>`:""}
-  ${left>0&&l.status!=="forgiven"?`<div class="f2" style="margin-top:10px"><div class="f"><label for="pyA">Pembayaran ${dir0==="piutang"?"diterima":"dilakukan"}</label>${money("pyA",left).replace(" required","")}</div><div class="f"><label for="pyD">Tanggal bayar</label><input id="pyD" type="date" value="${today()}"></div></div>
+  ${left>0&&l.status!=="forgiven"?`<div class="f2" style="margin-top:10px"><div class="f"><label for="pyA">Pembayaran ${dir0==="piutang"?"diterima":"dilakukan"}</label>${money("pyA",left).replace(" required","")}</div><div class="f"><label for="pyD">Tanggal bayar</label><input id="pyD" type="date" value="${today()}"></div></div>${accSel("pyAc",l.acc,dir0==="piutang"?"Masuk ke akun":"Dibayar dari akun")}
   <div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="btn p" id="pyGo">Catat pembayaran</button><button type="button" class="btn d" id="fgGo">${dir0==="piutang"?"Ikhlaskan sisa":"Sisa dibebaskan"}</button></div>`:""}</div>`:""}
   ${l.inst?(()=>{const I=instInfo(l);return`<p class="note" style="margin-top:0">Cicilan aset ${I.done} dari ${I.n} · ${rp(l.inst.pay)}/bulan · dicatat lewat tab Rutin.${l.assetId&&S.get(l.assetId)?" Aset: "+esc(S.get(l.assetId).name)+".":""}</p>`})():""}
   <div class="f"><label for="lW">Nama orang</label><div class="ac"><input id="lW" required value="${esc(l.who||"")}" placeholder="mis. Budi"><div class="acl" id="lWL" hidden></div></div></div>
@@ -642,6 +668,7 @@ function loForm(l={}){
   <div class="f"><label for="lD">Tanggal pinjam</label><input id="lD" type="date" required value="${l.d||today()}"></div></div>
   <div class="f2"><div class="f"><label for="lU">Janji dikembalikan</label><input id="lU" type="date" value="${l.due||""}"></div>
   <div class="f"><label for="lN">Catatan</label><input id="lN" value="${esc(l.note||"")}" placeholder="mis. untuk biaya sekolah"></div></div>
+  ${accSel("lAc",l.acc)}
   <label class="chk"><input type="checkbox" id="lK"${!ed||init?" checked":""}> <span id="lKt"></span></label>
   <p class="note">Pinjaman dan pembayarannya mengubah saldo kas, tetapi tidak dihitung sebagai pemasukan atau pengeluaran bulanan. Matikan centang untuk pinjaman lama yang terjadi sebelum memakai aplikasi ini.</p>
   <div class="acts">${ed?'<button type="button" class="btn d" id="lDel">Hapus</button>':'<button type="button" class="btn" data-x>Batal</button>'}<button class="btn p">Simpan</button></div>`);
@@ -652,14 +679,14 @@ function loForm(l={}){
     wl.innerHTML=names.map(n=>`<div class="aci" data-n="${esc(n)}"><b>${esc(n)}</b><small>sisa ${rp(all("lo").filter(x=>x.who===n).reduce((s,x)=>s+(x.dir==="piutang"?1:-1)*loLeft(x),0))}</small></div>`).join("");wl.hidden=!names.length});
   wi.addEventListener("blur",()=>setTimeout(()=>wl.hidden=true,120));
   wl.addEventListener("pointerdown",e=>{const it=e.target.closest("[data-n]");if(it){e.preventDefault();wi.value=it.dataset.n;wl.hidden=true}});
-  const txOf=(o,id)=>({k:"tx",t:o.dir==="piutang"?"out":"in",amt:o.amt,d:o.d,cat:o.dir==="piutang"?"Piutang":"Utang",note:(o.dir==="piutang"?"Pinjaman ke ":"Pinjam dari ")+o.who,x:true,dbId:id,init:true,ts:o.ts});
+  const txOf=(o,id)=>({k:"tx",t:o.dir==="piutang"?"out":"in",amt:o.amt,d:o.d,cat:o.dir==="piutang"?"Piutang":"Utang",note:(o.dir==="piutang"?"Pinjaman ke ":"Pinjam dari ")+o.who,x:true,dbId:id,init:true,acc:o.acc,ts:o.ts});
   const save=()=>{const amt=num($("#lA").value);if(!amt||!$("#lW").value.trim()){(!amt?$("#lA"):$("#lW")).focus();return null}
-    const id=l.id||nid("l"),o={...l,k:"lo",dir,who:$("#lW").value.trim(),amt,d:$("#lD").value||today(),due:$("#lU").value,note:$("#lN").value.trim(),status:l.status||"open",ts:l.ts||Date.now()};
+    const id=l.id||nid("l"),o={...l,k:"lo",dir,who:$("#lW").value.trim(),amt,d:$("#lD").value||today(),due:$("#lU").value,note:$("#lN").value.trim(),acc:$("#lAc").value,status:l.status||"open",ts:l.ts||Date.now()};
     if($("#lK").checked){const tid=o.txId||nid("t");put(tid,txOf(o,id));o.txId=tid}else if(o.txId){del(o.txId);o.txId=null}
     for(const t of all("tx").filter(t=>t.dbId===id&&!t.init)){const c=t.pay?(dir==="piutang"?"in":"out"):(dir==="piutang"?"out":"in");if(t.t!==c||(t.pay&&!t.note.includes(o.who)))put(t.id,{...t,t:c,cat:t.pay?(dir==="piutang"?"Piutang":"Utang"):t.cat,note:t.pay?(dir==="piutang"?"Pembayaran dari ":"Bayar utang ke ")+o.who:t.note})}
     put(id,o);return S.get(id)};
   if(ed&&$("#pyGo"))$("#pyGo").onclick=()=>{const o=save();if(!o)return;const a=num($("#pyA").value);if(!a){$("#pyA").focus();return}
-    put(nid("t"),{k:"tx",t:o.dir==="piutang"?"in":"out",amt:Math.min(a,loLeft(o))||a,d:$("#pyD").value||today(),cat:o.dir==="piutang"?"Piutang":"Utang",note:(o.dir==="piutang"?"Pembayaran dari ":"Bayar utang ke ")+o.who,x:true,dbId:o.id,pay:true,ts:Date.now()});
+    put(nid("t"),{k:"tx",t:o.dir==="piutang"?"in":"out",amt:Math.min(a,loLeft(o))||a,d:$("#pyD").value||today(),cat:o.dir==="piutang"?"Piutang":"Utang",note:(o.dir==="piutang"?"Pembayaran dari ":"Bayar utang ke ")+o.who,x:true,dbId:o.id,pay:true,acc:$("#pyAc").value,ts:Date.now()});
     render();const left2=loLeft(S.get(o.id));loForm(S.get(o.id));toast(left2?"Pembayaran dicatat, sisa "+rp(left2):"Lunas!",false)};
   if(ed&&$("#fgGo"))$("#fgGo").onclick=()=>{const o=save();if(!o)return;const rest=loLeft(o),pi=o.dir==="piutang";
     const cat=pi?(catOut().includes("Sedekah & Sosial")?"Sedekah & Sosial":catOut().includes("Lainnya")?"Lainnya":catOut()[0]):(catIn().includes("Hadiah")?"Hadiah":catIn().includes("Lainnya")?"Lainnya":catIn()[0]);
@@ -683,6 +710,7 @@ function crForm(){
   <div class="f"><label for="cM">Uang muka (DP)</label>${money("cM").replace(" required","")}</div></div>
   <div class="f2"><div class="f"><label for="cP">Cicilan per bulan</label>${money("cP")}</div>
   <div class="f"><label for="cT">Tenor (bulan)</label><input id="cT" type="number" inputmode="numeric" min="1" max="360" required placeholder="mis. 12"></div></div>
+  ${accSel("cAc","","Akun untuk DP dan cicilan")}
   <div class="f2"><div class="f"><label for="cS">Cicilan pertama bulan</label><input id="cS" type="month" value="${nm}"></div>
   <div class="f"><label for="cY">Jatuh tempo tiap tanggal</label><select id="cY">${[...Array(31)].map((_,i)=>`<option${i+1===+today().slice(8)?" selected":""}>${i+1}</option>`).join("")}</select></div></div>
   <div class="box" id="cCalc"></div>
@@ -701,15 +729,15 @@ function crForm(){
     const pre=Math.min(Math.max(0,parseInt($("#cX").value)||0),x.T);
     put(aid,{k:"as",name,cat:$("#cJ").value,d,cost:x.H,val:x.H,qty:dec($("#cQ").value)||null,note:"Dibeli dengan cicilan "+who+", DP "+rp(x.M)+", "+x.T+" × "+rp(x.P)+".",sold:false,crId:lid,ts:t0});
     put(lid,{k:"lo",dir:"utang",who,amt:x.pk,d,due:dueOf({day},shiftM(start,x.T-1)),note:"Cicilan "+name,status:"open",txId:null,assetId:aid,inst:{n:x.T,pay:x.P,day,start},ts:t0});
-    if(x.M&&$("#cK").checked)put(nid("t"),{k:"tx",t:"out",amt:x.M,d,cat:"Uang muka",note:"DP "+name,x:true,dbId:lid,crDp:true,ts:t0+1});
+    const cAc=$("#cAc").value;if(x.M&&$("#cK").checked)put(nid("t"),{k:"tx",t:"out",amt:x.M,d,cat:"Uang muka",note:"DP "+name,x:true,dbId:lid,crDp:true,acc:cAc,ts:t0+1});
     const per=Math.round(x.pk/x.T);let paid=0;
     for(let i=0;i<pre;i++){const pk=i+1>=x.T?x.pk-paid:per;paid+=pk;put(nid("t"),{k:"tx",t:"out",amt:pk,d:dueOf({day},shiftM(start,i)),cat:"Utang",note:"Cicilan ke-"+(i+1)+" "+name+" (sebelum aplikasi)",x:true,nc:true,dbId:lid,pay:true,ts:t0+2+i})}
-    if(pre<x.T)put(rid,{k:"rt",t:"out",name:"Cicilan "+name,amt:x.P,cat:catOut().includes("Cicilan & Utang")?"Cicilan & Utang":catOut()[0],day,start:shiftM(start,pre),active:true,loId:lid,ts:t0});
+    if(pre<x.T)put(rid,{k:"rt",t:"out",acc:cAc,name:"Cicilan "+name,amt:x.P,cat:catOut().includes("Cicilan & Utang")?"Cicilan & Utang":catOut()[0],day,start:shiftM(start,pre),active:true,loId:lid,ts:t0});
     close();location.hash="aset";render();toast("Aset cicilan dicatat"+(pre<x.T?", tagihan muncul di tab Rutin":""),false)};
 }
 function payInst(r,amt,d){const l=S.get(r.loId);if(!l)return[];const I=instInfo(l),{pk,mg}=instSplit(l,amt),ids=[],t0=Date.now(),nm=(l.note||"").replace(/^Cicilan /,"");
-  if(pk){const id=nid("t");ids.push(id);put(id,{k:"tx",t:"out",amt:pk,d,cat:"Utang",note:"Cicilan ke-"+I.next+" "+nm,x:true,dbId:l.id,pay:true,rtId:r.id,ts:t0})}
-  if(mg){const id=nid("t");ids.push(id);put(id,{k:"tx",t:"out",amt:mg,d,cat:r.cat,note:"Margin cicilan ke-"+I.next+" "+nm,dbId:l.id,mg:true,rtId:pk?null:r.id,ts:t0+1})}
+  if(pk){const id=nid("t");ids.push(id);put(id,{k:"tx",t:"out",amt:pk,d,cat:"Utang",note:"Cicilan ke-"+I.next+" "+nm,x:true,dbId:l.id,pay:true,rtId:r.id,acc:r.acc||l.acc||defAcc(),ts:t0})}
+  if(mg){const id=nid("t");ids.push(id);put(id,{k:"tx",t:"out",amt:mg,d,cat:r.cat,note:"Margin cicilan ke-"+I.next+" "+nm,dbId:l.id,mg:true,rtId:pk?null:r.id,acc:r.acc||l.acc||defAcc(),ts:t0+1})}
   if(!loLeft(S.get(l.id)))put(r.id,{...S.get(r.id),active:false,endM:d.slice(0,7)});
   return ids}
 function instForm(r){const l=S.get(r.loId),I=instInfo(l);
@@ -722,7 +750,7 @@ function instForm(r){const l=S.get(r.loId),I=instInfo(l);
   $("#sheet").onsubmit=e=>{e.preventDefault();const a=num($("#iA").value);if(!a){$("#iA").focus();return}const ids=payInst(r,a,$("#iD").value||today());
     close();render();lastDel=null;const rr={...r};undoFn=()=>{ids.forEach(id=>S.has(id)&&del(id));put(rr.id,rr)};toast(loLeft(S.get(l.id))?"Cicilan dicatat":"Cicilan lunas!",true)};
 }
-function rtGo(id){const r=S.get(id);if(r&&r.loId&&S.get(r.loId))return instForm(r);if(r)txForm({},{t:r.t,amt:r.amt,cat:r.cat,note:r.name,rtId:r.id,d:rtDate(r,month)})}
+function rtGo(id){const r=S.get(id);if(r&&r.loId&&S.get(r.loId))return instForm(r);if(r)txForm({},{t:r.t,amt:r.amt,cat:r.cat,note:r.name,rtId:r.id,acc:r.acc,d:rtDate(r,month)})}
 function backupText(){const items={};for(const[id,o]of S){const c={...o};delete c.id;items[id]=c}return JSON.stringify({app:"bukukas",v:1,exported:new Date().toISOString(),count:Object.keys(items).length,items})}
 async function copyBackup(){const t=backupText();try{await navigator.clipboard.writeText(t);toast("Cadangan disalin ("+S.size+" catatan). Tempel ke catatan atau file .json",false)}catch(e){
   open(`<h3>Salin cadangan</h3><p class="note">Penyalinan otomatis tidak diizinkan di tampilan ini. Tekan lama teks di bawah, pilih semua, lalu salin.</p><div class="f"><textarea id="bkT" rows="10" readonly></textarea></div><div class="acts"><span></span><button type="button" class="btn" data-x>Tutup</button></div>`);$("#bkT").value=t;$("#bkT").addEventListener("focus",()=>$("#bkT").select())}}
@@ -761,6 +789,31 @@ function wipeForm(){
     ids.forEach(id=>del(id));try{await chain}catch(x){}try{localStorage.removeItem(LS)}catch(x){}
     undoFn=null;lastDel=null;close();month=today().slice(0,7);location.hash="ringkasan";render();toast(n+" catatan dihapus",false)};
 }
+function accList(){
+  open(`<h3>Akun</h3><p class="note" style="margin-top:-6px">Tempat menyimpan saldo: tunai, rekening bank, atau dompet digital. Total saldo semua akun menjadi saldo kas.</p>
+  <div class="list tl" id="acL">${accs(true).map(a=>`<button type="button" class="row" data-ace="${esc(a.id)}"><span class="c">${esc(ACC_T[a.type]||"Lainnya")}</span><span class="t">${esc(a.name)}${a.archived?'<span class="tag warn">Diarsipkan</span>':""}</span><span class="amt">${rp(accBal(a.id))}</span></button>`).join("")}</div>
+  <div class="acts"><button type="button" class="btn" id="acBack">Kembali ke Pengaturan</button><button type="button" class="btn p" id="acNew">+ Tambah akun</button></div>`);
+  $("#acNew").onclick=()=>accForm();$("#acBack").onclick=()=>catForm();
+  $("#acL").querySelectorAll("[data-ace]").forEach(b=>b.onclick=e=>{e.stopPropagation();const id=b.dataset.ace;accForm(S.get(id)||accs(true).find(a=>a.id===id))})}
+function accForm(a={}){
+  const ed=!!a.id,used=ed&&all("tx").some(t=>accOf(t)===a.id||t.acc2===a.id)||ed&&all("rt").some(r=>r.acc===a.id)||ed&&all("lo").some(l=>l.acc===a.id);
+  open(`<h3>${ed?"Ubah akun":"Tambah akun"}</h3>
+  <div class="f"><label for="acN">Nama akun</label><input id="acN" required value="${esc(a.name||"")}" placeholder="mis. BRI, Tunai, DANA"></div>
+  <div class="f2"><div class="f"><label for="acT">Jenis</label><select id="acT">${Object.entries(ACC_T).map(([k,v])=>`<option value="${k}"${(a.type||"bank")===k?" selected":""}>${v}</option>`).join("")}</select></div>
+  <div class="f"><label for="acI">Saldo awal</label>${money("acI",a.init).replace(" required","")}</div></div>
+  <p class="note">Saldo awal adalah isi akun sebelum mulai dicatat di aplikasi ini.${ed?" Saldo sekarang: "+rp(accBal(a.id))+".":""}</p>
+  ${ed?`<label class="chk"><input type="checkbox" id="acA"${a.archived?" checked":""}> Arsipkan (tidak muncul di pilihan akun)</label>`:""}
+  <div class="acts">${ed&&!used&&accs(true).length>1?'<button type="button" class="btn d" id="acDel">Hapus</button>':'<button type="button" class="btn" id="acCancel">Batal</button>'}<button class="btn p">Simpan</button></div>
+  ${ed&&used?'<p class="note">Akun yang sudah dipakai transaksi tidak bisa dihapus, tetapi bisa diarsipkan.</p>':""}`);
+  if($("#acCancel"))$("#acCancel").onclick=accList;
+  if($("#acDel"))$("#acDel").onclick=()=>{del(a.id);undoFn=null;lastDel=[a];render();accList();toast("Akun dihapus",true)};
+  $("#sheet").onsubmit=e=>{e.preventDefault();const name=$("#acN").value.trim();if(!name){$("#acN").focus();return}
+    if(accs(true).some(x=>x.id!==a.id&&x.name.toLowerCase()===name.toLowerCase())){toast("Nama akun sudah dipakai",false);return}
+    if(!ed&&!S.get("ac_default")&&accs(true).some(x=>x.id==="ac_default"))put("ac_default",{k:"ac",name:"Tunai",type:"tunai",init:0,ts:1});
+    const o={k:"ac",name,type:$("#acT").value,init:num($("#acI").value),archived:ed?$("#acA").checked:false,ts:a.virtual?1:(a.ts||Date.now())};
+    if(o.archived&&accs().filter(x=>x.id!==a.id).length<1){toast("Sisakan minimal satu akun aktif",false);return}
+    put(a.id||nid("ac"),o);render();accList();toast("Akun disimpan",false)};
+}
 function catForm(start){
   const KIND={out:"Pengeluaran",in:"Pemasukan",as:"Jenis aset"};
   const W={out:catOut().map(n=>({o:n,n})),in:catIn().map(n=>({o:n,n})),as:catAs().map(n=>({o:n,n}))};
@@ -785,6 +838,9 @@ function catForm(start){
   $$("[data-ck]").forEach(b=>b.onclick=()=>{cur=b.dataset.ck;draw()});
   $("#ckReset").onclick=()=>{const D={out:DEF_OUT,in:DEF_IN,as:DEF_AS}[cur];W[cur]=D.map(n=>({o:W[cur].some(x=>x.o===n)?n:null,n}));draw();toast(KIND[cur]+" dikembalikan, tekan Simpan",false)};
   draw();
+  const ab=document.createElement("div");ab.className="box";ab.style.marginTop="18px";
+  ab.innerHTML=`<b>Akun</b><p class="note" style="margin:4px 0 10px">${accs(true).map(a=>esc(a.name)+" "+rp(accBal(a.id))).join(" · ")}</p><button type="button" class="btn p" id="accGo">Kelola akun</button>`;
+  $("#sheet").append(ab);$("#accGo").onclick=accList;
   const bb=document.createElement("div");bb.className="box";bb.style.marginTop="18px";
   bb.innerHTML='<b>Cadangan data</b><p class="note" style="margin:4px 0 10px">Salin seluruh data (transaksi, aset, rencana, rutin, utang piutang, kategori) sebagai teks JSON, untuk disimpan atau dipindahkan ke aplikasi lain.</p><div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="btn p" id="bkDl">Unduh cadangan (.json)</button><button type="button" class="btn" id="bkCopy">Salin cadangan</button><button type="button" class="btn" id="bkRestore">Pulihkan dari cadangan…</button></div>';
   $("#sheet").append(bb);$("#bkCopy").onclick=copyBackup;$("#bkDl").onclick=()=>{const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([backupText()],{type:"application/json"}));a.download="bukukas-cadangan-"+today()+".json";document.body.append(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000);toast("Cadangan diunduh",false)};$("#bkRestore").onclick=restoreForm;
@@ -836,7 +892,7 @@ $$("[data-lf]").forEach(b=>b.onclick=()=>{loFilter=b.dataset.lf;render()});
 $("#rtList").addEventListener("click",e=>{const b=e.target.closest("[data-rtgo]");if(b){e.stopPropagation();rtGo(b.dataset.rtgo)}});
 $("#rtAll").onclick=()=>{const m=month,un=rtFor(m).filter(r=>!rtPaid(r,m));if(!un.length)return;const ids=[];let t0=Date.now();
   const rts=un.filter(r=>r.loId).map(r=>({...r}));
-  for(const r of un){if(r.loId&&S.get(r.loId)){ids.push(...payInst(r,r.amt,rtDate(r,m)));continue}const id=nid("t");ids.push(id);put(id,{k:"tx",t:r.t,amt:r.amt,d:rtDate(r,m),cat:r.cat,note:r.name,ts:t0++,assetId:null,planId:null,rtId:r.id})}
+  for(const r of un){if(r.loId&&S.get(r.loId)){ids.push(...payInst(r,r.amt,rtDate(r,m)));continue}const id=nid("t");ids.push(id);put(id,{k:"tx",t:r.t,amt:r.amt,d:rtDate(r,m),cat:r.cat,note:r.name,ts:t0++,acc:r.acc||defAcc(),assetId:null,planId:null,rtId:r.id})}
   render();lastDel=null;undoFn=()=>{ids.forEach(id=>S.has(id)&&del(id));rts.forEach(r=>put(r.id,r))};toast(un.length+" transaksi rutin dicatat",true)};$("#impAsset").onclick=()=>impForm();$("#crAsset").onclick=()=>crForm();$("#addAsset").onclick=()=>asForm();
 $("#plAuto").onclick=()=>{let T=totals(),free=T.free;if(free<=0)return;const before=[],td=today();let used=0;
   for(const p of plansSorted()){if(free<=0)break;const n=need(p);if(!n)continue;const a=Math.min(n,free);before.push({...p});free-=a;used+=a;
@@ -849,8 +905,8 @@ $("#openCats2").onclick=()=>catForm();
 document.addEventListener("click",e=>{const r=e.target.closest(".row");if(r&&!r.closest("#sheet")){selId=r.dataset.tx||r.dataset.as||r.dataset.pl||r.dataset.lo||r.dataset.rt||null;setTimeout(markSel)}if(!r)return;
   if(r.dataset.tx){const t=S.get(r.dataset.tx);t&&t.dbId&&S.get(t.dbId)?loForm(S.get(t.dbId)):txForm(t)}else if(r.dataset.lo)loForm(S.get(r.dataset.lo));else if(r.dataset.rt)rtForm(S.get(r.dataset.rt));else if(r.dataset.as)asForm(S.get(r.dataset.as));else if(r.dataset.pl)plForm(S.get(r.dataset.pl))});
 $$(".mprev").forEach(b=>b.onclick=()=>{month=shiftM(month,-1);render()});$$(".mnext").forEach(b=>b.onclick=()=>{month=shiftM(month,1);render()});
-$("#q").oninput=rTx;$("#fType").onchange=rTx;
-$("#copyCsv").onclick=async()=>{const rows=[["Tanggal","Jenis","Kategori","Catatan","Jumlah"]].concat(all("tx").filter(t=>t.d.startsWith(month)).sort((a,b)=>a.d.localeCompare(b.d)).map(t=>[t.d,t.t==="in"?"Pemasukan":"Pengeluaran",t.cat,t.note,t.t==="in"?t.amt:-t.amt]));
+$("#q").oninput=rTx;$("#fType").onchange=rTx;$("#fAcc").onchange=rTx;
+$("#copyCsv").onclick=async()=>{const rows=[["Tanggal","Jenis","Kategori","Catatan","Akun","Ke akun","Jumlah"]].concat(all("tx").filter(t=>t.d.startsWith(month)).sort((a,b)=>a.d.localeCompare(b.d)).map(t=>[t.d,t.t==="tf"?"Transfer":t.t==="in"?"Pemasukan":"Pengeluaran",t.cat,t.note,t.nc&&t.t!=="tf"?"":accName(accOf(t)),t.t==="tf"?accName(t.acc2):"",t.t==="in"||t.t==="tf"?t.amt:-t.amt]));
   const csv=rows.map(r=>r.map(c=>/[",\n;]/.test(String(c))?'"'+String(c).replace(/"/g,'""')+'"':c).join(",")).join("\n");
   try{await navigator.clipboard.writeText(csv);toast("CSV "+mLabel(month)+" disalin",false)}catch(e){toast("Tidak bisa menyalin di tampilan ini",false)}};
 const VIEWS=["ringkasan","transaksi","rutin","utang","aset","rencana"];
