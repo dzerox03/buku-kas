@@ -5,8 +5,8 @@
     agar data tersimpan di awan dan sinkron di HP, tablet, dan komputer.
 */
 window.FIREBASE_CONFIG = {
-  apiKey: "",
-  authDomain: "",
-  projectId: "",
-  appId: ""
+  apiKey: "AIzaSyA5KvU89V8lJUH6rpJxkPKJn3zGgcA9R4g",
+  authDomain: "buku-kas-466b4.firebaseapp.com",
+  projectId: "buku-kas-466b4",
+  appId: "1:829405649178:web:0d8eaca9f6b05d923134a3"
 };
