@@ -49,7 +49,19 @@ Kalau nama domain Vercel diganti, ulangi langkah ini dan langkah Authorized doma
 
 > Jangan commit file cadangan ke repositori, karena berisi data keuangan pribadi. Pola nama `cadangan*.json` dan `bukukas-cadangan-*.json` sudah diabaikan lewat `.gitignore`.
 
-## 5. Instal di HP atau tablet
+## 5. Berbagi buku kas dengan pengguna lain (misalnya pasangan)
+
+1. Buka **Kategori**, lalu gulir ke **Pengguna buku ini**.
+2. Ketik email Google pasangan Anda, lalu tekan **Tambah**.
+3. Pasangan membuka alamat aplikasi yang sama dan tekan **Masuk dengan Google** dengan email tersebut. Buku bersama akan langsung terbuka.
+
+Semua pengguna punya hak yang sama: melihat, menambah, mengubah, dan menghapus data, serta menambah atau menghapus pengguna lain. Satu-satunya pengecualian, pemilik buku tidak bisa dihapus. Anggota bisa keluar sendiri lewat **Keluar dari buku ini**. Formulir transaksi juga menampilkan siapa yang terakhir mencatat.
+
+Kalau seseorang punya lebih dari satu buku (miliknya sendiri dan buku bersama), pilihan **Buku kas yang dibuka** akan muncul di bagian yang sama.
+
+> Setiap kali `firestore.rules` diperbarui, salin ulang isinya ke **Firebase → Firestore → Rules**, lalu tekan **Publish**.
+
+## 6. Instal di HP atau tablet
 
 Buka alamat Vercel di Chrome, ketuk menu ⋮, lalu pilih **Instal aplikasi**. Aplikasi tetap bisa dibuka dan mencatat tanpa sinyal, dan data disinkronkan ke Firebase begitu online lagi.
 

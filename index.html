@@ -338,7 +338,7 @@ const LS="bukukas.v1";
 function lsLoad(){try{const o=JSON.parse(localStorage.getItem(LS)||"{}");S=new Map(Object.entries(o))}catch(e){}}
 function lsSave(){try{localStorage.setItem(LS,JSON.stringify(Object.fromEntries(S)))}catch(e){}}
 let chain=Promise.resolve();
-function put(id,o){S.set(id,{...o,id});if(col){const body={...o,id};chain=chain.then(()=>col.doc(id).set(body)).catch(onErr)}else lsSave()}
+function put(id,o){if(col&&window.__byEmail&&window.__byEmail())o={...o,by:window.__byEmail()};S.set(id,{...o,id});if(col){const body={...o,id};chain=chain.then(()=>col.doc(id).set(body)).catch(onErr)}else lsSave()}
 function del(id){S.delete(id);if(col){chain=chain.then(()=>col.doc(id).delete()).catch(onErr)}else lsSave()}
 function onErr(e){toast(e&&e.code==="quota_exceeded"?"Penyimpanan penuh, hapus data lama":"Gagal menyimpan, coba lagi",false)}
 function setSync(t){$("#sync").textContent=t;const s2=$("#sync2");if(s2)s2.textContent=t}
@@ -489,7 +489,7 @@ let selId=null;function markSel(){$$(".row.sel").forEach(r=>r.classList.remove("
 
 function txForm(t={},pre={}){
   const ed=!!t.id,ty=t.t||pre.t||"out",as=t.assetId?S.get(t.assetId):null;
-  open(`<h3>${ed?"Ubah transaksi":"Catat transaksi"}</h3>
+  open(`<h3>${ed?"Ubah transaksi":"Catat transaksi"}</h3>${ed&&t.by?`<p class="note" style="margin:-8px 0 10px">Terakhir dicatat oleh ${esc(t.by)}</p>`:""}
   <div class="seg"><button type="button" data-ty="out" aria-pressed="${ty==="out"}">Pengeluaran</button><button type="button" data-ty="in" aria-pressed="${ty==="in"}">Pemasukan</button></div>
   <div class="f"><label for="fA">Jumlah (Rp)</label>${money("fA",t.amt||pre.amt)}</div>
   <div class="f2"><div class="f"><label for="fD">Tanggal</label><input id="fD" type="date" required value="${t.d||pre.d||today()}"></div>
@@ -869,33 +869,100 @@ function loginBanner(show){const box=$("#inbox");box.querySelector(".login")?.re
 async function signIn(){const pr=new firebase.auth.GoogleAuthProvider();pr.setCustomParameters({prompt:"select_account"});
   if(matchMedia("(any-pointer:coarse)").matches){setSync("Mengalihkan ke Google…");return firebase.auth().signInWithRedirect(pr).catch(e=>toast("Gagal masuk: "+(e.code||e.message),false))}
   try{await firebase.auth().signInWithPopup(pr)}catch(e){if(e&&/popup|operation-not-supported/i.test(e.code||""))firebase.auth().signInWithRedirect(pr);else toast("Gagal masuk: "+(e.code||e.message||e),false)}}
+/* ---------- buku bersama: beberapa pengguna berbagi satu buku kas ---------- */
+let fs=null,book=null,books=[],unsubBooks=null,unsubBook=null;
+const myEmail=()=>(fbUser?.email||"").toLowerCase();
+const validEmail=e=>/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e);
+function bookBanner(){const box=$("#inbox");box.querySelector(".bk")?.remove();if(!book)return;
+  const other=books.filter(b=>b.id!==book.id&&b.owner!==fbUser?.uid&&!(localStorage.getItem("bukukas.seen."+b.id)));
+  if(!other.length)return;const b=other[0];
+  const d=document.createElement("div");d.className="inb bk";const sp=document.createElement("span");sp.textContent=(b.ownerEmail||"Seseorang")+" menambahkan Anda ke "+(b.name||"buku kas bersama")+".";
+  const x=document.createElement("span");x.style.cssText="display:flex;gap:8px;flex-wrap:wrap";
+  const go=document.createElement("button");go.className="btn p";go.type="button";go.textContent="Buka buku ini";go.onclick=()=>{try{localStorage.setItem("bukukas.seen."+b.id,"1")}catch(e){}openBook(b.id)};
+  const no=document.createElement("button");no.className="btn";no.type="button";no.textContent="Nanti";no.onclick=()=>{try{localStorage.setItem("bukukas.seen."+b.id,"1")}catch(e){}d.remove()};
+  x.append(go,no);d.append(sp,x);box.prepend(d)}
+async function ensureOwnBook(u){
+  const id="b_"+u.uid,ref=fs.doc("books/"+id);let snap=null;try{snap=await ref.get({source:"server"})}catch(e){}
+  // hanya membuat buku bila server memastikan belum ada (jangan menimpa daftar pengguna saat luring)
+  if(!snap||snap.exists)return;
+  await ref.set({name:"Buku kas "+(u.displayName||myEmail()),owner:u.uid,ownerEmail:myEmail(),emails:[myEmail()],created:Date.now()});
+  // pindahkan data lama (users/<uid>/items) ke buku baru
+  try{const old=await fs.collection("users/"+u.uid+"/items").get();let bt=fs.batch(),n=0;
+    for(const d of old.docs){bt.set(fs.doc("books/"+id+"/items/"+d.id),d.data());if(++n%400===0){await bt.commit();bt=fs.batch()}}
+    if(n%400)await bt.commit()}catch(e){console.warn("migrasi lama",e)}}
+function openBook(id){
+  if(unsub){unsub();unsub=null}if(unsubBook){unsubBook();unsubBook=null}
+  book=books.find(b=>b.id===id)||{id};col=null;ready=false;S=new Map();render();
+  try{localStorage.setItem("bukukas.book",id)}catch(e){}
+  const own=book.owner===fbUser.uid;setSync("Menyambungkan…");
+  unsubBook=fs.doc("books/"+id).onSnapshot(d=>{if(d.exists){book={id,...d.data()};const k=books.findIndex(b=>b.id===id);if(k>=0)books[k]=book}},()=>{});
+  const c=fs.collection("books/"+id+"/items");
+  const timer=setTimeout(()=>setSync("Server belum terjangkau · mode luring"),10000);
+  unsub=c.onSnapshot({includeMetadataChanges:true},snap=>{
+    const fresh=!snap.metadata.fromCache;
+    if(!ready&&!fresh&&snap.empty)return;
+    col=c;
+    if(!ready&&fresh){ready=true;
+      let loc={};try{loc=JSON.parse(localStorage.getItem(LS)||"{}")}catch(e){}
+      if(snap.empty&&own&&Object.keys(loc).length){S=new Map(Object.entries(loc));for(const[k,o]of S)put(k,o);try{localStorage.removeItem(LS)}catch(e){}render();return}}
+    S=new Map(snap.docs.map(x=>[x.id,{...x.data(),id:x.id}]));
+    if(fresh){clearTimeout(timer);setSync((snap.metadata.hasPendingWrites?"Menyimpan…":"Tersimpan di awan")+((book.emails||[]).length>1?" · bersama "+(book.emails.length-1)+" orang":""))}
+    render();bookBanner()},
+  e=>{clearTimeout(timer);col=null;
+    if(e.code==="permission-denied"&&!own){toast("Akses ke buku ini sudah dicabut",false);try{localStorage.removeItem("bukukas.book")}catch(x){}openBook("b_"+fbUser.uid)}
+    else{setSync("Gagal tersambung: "+(e.code||"error"));toast("Firebase menolak akses. Periksa aturan Firestore.",false)}});
+}
+async function startUser(u){
+  await ensureOwnBook(u);
+  let first=true;
+  unsubBooks=fs.collection("books").where("emails","array-contains",myEmail()).onSnapshot(q=>{
+    books=q.docs.map(d=>({id:d.id,...d.data()}));
+    if(first){first=false;let pref=null;try{pref=localStorage.getItem("bukukas.book")}catch(e){}
+      const shared=books.find(b=>b.owner!==u.uid);
+      const pick=books.find(b=>b.id===pref)||shared||books.find(b=>b.owner===u.uid)||books[0];
+      if(shared&&pick.id===shared.id)try{localStorage.setItem("bukukas.seen."+shared.id,"1")}catch(e){}
+      if(pick)openBook(pick.id)}else bookBanner()},
+    e=>{toast("Gagal membaca daftar buku: "+(e.code||e.message),false)});
+}
+window.__byEmail=()=>fbUser?myEmail():"";
 window.acctBox=()=>{if(!useFB)return;const a=document.createElement("div");a.className="box";a.style.marginTop="18px";
-  if(fbUser){a.innerHTML='<b>Akun</b><p class="note" style="margin:4px 0 10px"></p><button type="button" class="btn" id="acOut">Keluar</button>';a.querySelector("p").textContent="Masuk sebagai "+(fbUser.email||fbUser.displayName||"pengguna")+". Data tersimpan di Firebase dan sinkron antarperangkat.";}
-  else a.innerHTML='<b>Akun</b><p class="note" style="margin:4px 0 10px">Belum masuk. Data hanya tersimpan di perangkat ini.</p><button type="button" class="btn p" id="acIn">Masuk dengan Google</button>';
-  $("#sheet").append(a);if($("#acOut"))$("#acOut").onclick=async()=>{await firebase.auth().signOut();close()};if($("#acIn"))$("#acIn").onclick=signIn};
+  if(!fbUser){a.innerHTML='<b>Akun</b><p class="note" style="margin:4px 0 10px">Belum masuk. Data hanya tersimpan di perangkat ini.</p><button type="button" class="btn p" id="acIn">Masuk dengan Google</button>';$("#sheet").append(a);$("#acIn").onclick=signIn;return}
+  const own=book&&book.owner===fbUser.uid,em=book?.emails||[];
+  a.innerHTML=`<b>Pengguna buku ini</b>
+  <p class="note" style="margin:4px 0 8px">Semua pengguna di daftar ini bisa melihat, menambah, mengubah, dan menghapus data di buku ini, serta mengatur penggunanya.</p>
+  ${books.length>1?`<div class="f"><label for="bkSel">Buku kas yang dibuka</label><select id="bkSel">${books.map(b=>`<option value="${esc(b.id)}"${b.id===book?.id?" selected":""}>${esc(b.name||"Buku kas")}${b.owner===fbUser.uid?" (milik saya)":" · "+esc(b.ownerEmail||"")}</option>`).join("")}</select></div>`:""}
+  <div class="pays" style="background:var(--card);margin:0 0 10px">${em.map(e=>`<div class="pay"><span style="overflow-wrap:anywhere">${esc(e)}</span><span class="tag">${e===book.ownerEmail?"Pemilik":"Anggota"}${e===myEmail()?" · saya":""}</span>${e===book.ownerEmail?"<span></span>":`<button type="button" class="ib" data-rmu="${esc(e)}" aria-label="Hapus pengguna">×</button>`}</div>`).join("")}</div>
+  <div class="ck" style="grid-template-columns:minmax(0,1fr) auto"><input id="nuE" type="email" inputmode="email" placeholder="Email Google, mis. istri@gmail.com" aria-label="Email pengguna baru" autocomplete="off"><button type="button" class="btn p" id="nuGo">Tambah</button></div>
+  <p class="note" style="margin:6px 0 12px">Pengguna baru cukup membuka alamat aplikasi ini lalu masuk dengan akun Google tersebut; buku ini akan terbuka otomatis.</p>
+  <div style="display:flex;gap:8px;flex-wrap:wrap">${!own?'<button type="button" class="btn d" id="bkLeave">Keluar dari buku ini</button>':""}<button type="button" class="btn" id="acOut">Keluar akun</button></div>
+  <p class="note" style="margin:8px 0 0"></p>`;
+  a.lastElementChild.textContent="Masuk sebagai "+(fbUser.email||"pengguna")+".";
+  $("#sheet").append(a);
+  const ref=fs.doc("books/"+book.id);
+  const reopen=()=>{close();setTimeout(()=>catForm(),60)};
+  $("#nuGo").onclick=async()=>{const e=$("#nuE").value.trim().toLowerCase();if(!validEmail(e)){toast("Format email tidak valid",false);$("#nuE").focus();return}
+    if(em.includes(e)){toast("Email itu sudah terdaftar",false);return}
+    try{await ref.update({emails:firebase.firestore.FieldValue.arrayUnion(e)});book={...book,emails:[...em,e]};toast(e+" ditambahkan",false);reopen()}catch(x){toast("Gagal menambah: "+(x.code||x.message),false)}};
+  $("#nuE").onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();$("#nuGo").click()}};
+  a.querySelectorAll("[data-rmu]").forEach(b=>b.onclick=async()=>{const e=b.dataset.rmu;if(e===myEmail())return $("#bkLeave")?.click();
+    if(!b.dataset.ok){b.dataset.ok=1;b.textContent="Yakin?";b.style.width="auto";b.style.padding="0 10px";setTimeout(()=>{if(b.isConnected){delete b.dataset.ok;b.textContent="×";b.style.cssText=""}},4000);return}
+    try{await ref.update({emails:firebase.firestore.FieldValue.arrayRemove(e)});book={...book,emails:em.filter(x=>x!==e)};toast(e+" dihapus dari buku ini",false);reopen()}catch(x){toast("Gagal menghapus: "+(x.code||x.message),false)}});
+  if($("#bkLeave"))$("#bkLeave").onclick=async()=>{const b=$("#bkLeave");if(!b.dataset.ok){b.dataset.ok=1;b.textContent="Ketuk lagi untuk keluar";return}
+    try{await ref.update({emails:firebase.firestore.FieldValue.arrayRemove(myEmail())});try{localStorage.removeItem("bukukas.book")}catch(x){}close();openBook("b_"+fbUser.uid);toast("Anda keluar dari buku itu",false)}catch(x){toast("Gagal: "+(x.code||x.message),false)}};
+  if($("#bkSel"))$("#bkSel").onchange=e=>{close();openBook(e.target.value)};
+  $("#acOut").onclick=async()=>{await firebase.auth().signOut();close()}};
 if(useFB)(async()=>{try{
   setSync("Memuat…");
   const V="10.12.2",base="https://www.gstatic.com/firebasejs/"+V+"/";
   await loadJS(base+"firebase-app-compat.js");await Promise.all([loadJS(base+"firebase-auth-compat.js"),loadJS(base+"firebase-firestore-compat.js")]);
-  firebase.initializeApp(FB);const fs=firebase.firestore();
+  firebase.initializeApp(FB);fs=firebase.firestore();
   try{await fs.enablePersistence({synchronizeTabs:true})}catch(e){}
   firebase.auth().getRedirectResult().catch(e=>toast("Gagal masuk: "+(e.code||e.message),false));
   firebase.auth().onAuthStateChanged(u=>{
-    if(unsub){unsub();unsub=null}col=null;ready=false;fbUser=u;
-    if(!u){S=new Map();lsLoad();render();setSync("Di perangkat ini · belum masuk");loginBanner(true);return}
+    [unsub,unsubBook,unsubBooks].forEach(f=>f&&f());unsub=unsubBook=unsubBooks=null;col=null;ready=false;fbUser=u;book=null;books=[];
+    if(!u){S=new Map();lsLoad();render();setSync("Di perangkat ini · belum masuk");loginBanner(true);$("#inbox .bk")?.remove();return}
     loginBanner(false);setSync("Menyambungkan…");
-    const c=fs.collection("users/"+u.uid+"/items");
-    const timer=setTimeout(()=>setSync("Server belum terjangkau · mode luring"),10000);
-    unsub=c.onSnapshot({includeMetadataChanges:true},snap=>{
-      const fresh=!snap.metadata.fromCache;
-      if(!ready&&!fresh&&snap.empty)return;
-      col=c;
-      if(!ready&&fresh){ready=true;
-        if(snap.empty&&S.size){for(const[id,o]of S)put(id,o);try{localStorage.removeItem(LS)}catch(e){}render();return}}
-      S=new Map(snap.docs.map(x=>[x.id,{...x.data(),id:x.id}]));
-      if(fresh){clearTimeout(timer);setSync(snap.metadata.hasPendingWrites?"Menyimpan…":"Tersimpan di awan")}
-      render()},
-    e=>{clearTimeout(timer);col=null;setSync("Gagal tersambung: "+(e.code||"error"));toast("Firebase menolak akses. Periksa aturan Firestore.",false)});
+    startUser(u).catch(e=>{setSync("Gagal tersambung: "+(e.code||"error"));toast("Firebase menolak akses. Periksa aturan Firestore (versi terbaru di firestore.rules).",false)});
   });
 }catch(e){setSync("Firebase gagal dimuat · data di perangkat ini");console.error(e)}})();
 if("serviceWorker" in navigator&&location.protocol.startsWith("http"))navigator.serviceWorker.register("sw.js").catch(()=>{});

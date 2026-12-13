@@ -1,7 +1,37 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    // Setiap pengguna hanya bisa membaca dan menulis datanya sendiri.
+
+    function signedIn() { return request.auth != null && request.auth.token.email != null; }
+    function me() { return request.auth.token.email.lower(); }
+    function isMember(bookId) {
+      return signedIn() && me() in get(/databases/$(database)/documents/books/$(bookId)).data.emails;
+    }
+
+    // Buku kas bersama: semua email di daftar "emails" punya hak yang sama.
+    match /books/{bookId} {
+      // get: dokumen yang belum ada boleh dicek (untuk membuat buku sendiri pertama kali)
+      allow get: if signedIn() && (resource == null || me() in resource.data.emails);
+      allow list: if signedIn() && me() in resource.data.emails;
+      // Membuat buku sendiri: id-nya harus b_<uid> dan pembuatnya tercatat sebagai pemilik.
+      allow create: if signedIn()
+        && bookId == 'b_' + request.auth.uid
+        && request.resource.data.owner == request.auth.uid
+        && request.resource.data.emails == [me()];
+      // Anggota boleh menambah/menghapus pengguna, tetapi pemilik tidak bisa dihapus dan pemilik tidak bisa diganti.
+      allow update: if signedIn() && me() in resource.data.emails
+        && request.resource.data.owner == resource.data.owner
+        && request.resource.data.ownerEmail == resource.data.ownerEmail
+        && resource.data.ownerEmail in request.resource.data.emails
+        && request.resource.data.emails.size() <= 20;
+      allow delete: if false;
+
+      match /items/{itemId} {
+        allow read, write: if isMember(bookId);
+      }
+    }
+
+    // Data versi lama (sebelum fitur buku bersama), hanya untuk dipindahkan otomatis.
     match /users/{userId}/items/{itemId} {
       allow read, write: if request.auth != null && request.auth.uid == userId;
     }
