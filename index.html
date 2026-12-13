@@ -146,6 +146,14 @@ h2{font-size:20px;margin:24px 0 10px}
 .tnote{font-size:12px;color:var(--mut);text-align:center;margin-top:6px}
 .tl.list,.tl{border-top:0}
 [hidden]{display:none!important}
+body.pg{overflow:hidden}
+body.pg .ov{inset:0;background:var(--bg);display:block;overflow:auto;z-index:15;pointer-events:auto}
+body.pg .ov .sheet{width:100%;max-width:760px;margin:0 auto;max-height:none;min-height:100%;border-radius:0;box-shadow:none;border:0;animation:none;padding:14px max(5vw,16px) 60px}
+body.pg .sheet .x.back{float:none;display:inline-flex;align-items:center;width:auto;height:44px;margin:0 0 6px -10px;padding:0 10px;font-size:16px;font-weight:600;color:var(--gd)}
+body.pg .sheet h3{font-size:26px;margin-bottom:16px}
+body.pg .fab{display:none}
+body.pg #openCats2{background:var(--mist);border-color:var(--g)}
+@media(min-width:1100px){body.pg .ov{left:232px;width:auto}body.pg .ov .sheet{height:auto;padding-top:28px}}
 .amt.tf{color:var(--mut)}.amt.neg{color:var(--red)}
 .seg.seg3x{grid-template-columns:repeat(3,minmax(0,1fr))}
 .dgap{height:10px;background:var(--mist);margin:0 calc(-1 * max(5vw,16px))}
@@ -503,9 +511,15 @@ function rPlan(T){
 /* ---------- formulir ---------- */
 const opts=(a,v)=>(v&&!a.includes(v)?[...a,v]:a).map(x=>`<option${x===v?" selected":""}>${esc(x)}</option>`).join("");
 const money=(id,v)=>`<input id="${id}" inputmode="numeric" required value="${v?nf.format(v):""}" placeholder="0" data-money>`;
-function open(html){$("#toast").hidden=true;$("#sheet").onclick=null;$("#sheet").innerHTML='<button type="button" class="x" data-x aria-label="Tutup">×</button>'+html;$("#ov").hidden=false;document.body.classList.add("pop");$$("#sheet [data-money]").forEach(i=>i.addEventListener("input",()=>{const n=num(i.value);i.value=n?nf.format(n):""}));/* fokus otomatis hanya untuk mouse/keyboard; di layar sentuh keyboard tidak langsung muncul */
-  if(matchMedia("(pointer:fine)").matches&&!matchMedia("(any-pointer:coarse)").matches)setTimeout(()=>$("#sheet input:not([type=checkbox]):not([readonly])")?.focus({preventScroll:true}),50);else if(document.activeElement&&document.activeElement!==document.body)document.activeElement.blur()}
-function close(){$("#ov").hidden=true;$("#sheet").innerHTML="";document.body.classList.remove("pop");selId=null;markSel()}
+let pageNext=false,pageNoFocus=false;
+function open(html){const pg=pageNext;pageNext=false;$("#toast").hidden=true;$("#sheet").onclick=null;$("#sheet").onsubmit=null;
+  $("#sheet").innerHTML=(pg?'<button type="button" class="x back" data-x aria-label="Kembali">‹ Kembali</button>':'<button type="button" class="x" data-x aria-label="Tutup">×</button>')+html;
+  $("#ov").hidden=false;document.body.classList.toggle("pg",pg);document.body.classList.toggle("pop",!pg);if(pg){$("#ov").scrollTop=0;$("#sheet").scrollTop=0;pageNoFocus=true}$$("#sheet [data-money]").forEach(i=>i.addEventListener("input",()=>{const n=num(i.value);i.value=n?nf.format(n):""}));/* fokus otomatis hanya untuk mouse/keyboard; di layar sentuh keyboard tidak langsung muncul */
+  if(pageNoFocus){pageNoFocus=false}else if(matchMedia("(pointer:fine)").matches&&!matchMedia("(any-pointer:coarse)").matches)setTimeout(()=>$("#sheet input:not([type=checkbox]):not([readonly])")?.focus({preventScroll:true}),50);else if(document.activeElement&&document.activeElement!==document.body)document.activeElement.blur()}
+function closeRaw(){$("#ov").hidden=true;$("#sheet").innerHTML="";document.body.classList.remove("pop","pg");selId=null;markSel()}
+function close(){if(document.body.classList.contains("pg")&&location.hash==="#pengaturan"){closeRaw();history.length>1&&backTarget?history.back():location.hash=backTarget||"ringkasan"}else closeRaw()}
+let backTarget="";
+function openSettings(){if(location.hash==="#pengaturan")catForm();else{backTarget=location.hash.slice(1)||"ringkasan";location.hash="pengaturan"}}
 let selId=null;function markSel(){$$(".row.sel").forEach(r=>r.classList.remove("sel"));if(selId)$$(".row").forEach(r=>{if(r.dataset.tx===selId||r.dataset.as===selId||r.dataset.pl===selId||r.dataset.lo===selId||r.dataset.rt===selId)r.classList.add("sel")})}
 
 function txForm(t={},pre={}){
@@ -753,8 +767,8 @@ function instForm(r){const l=S.get(r.loId),I=instInfo(l);
 function rtGo(id){const r=S.get(id);if(r&&r.loId&&S.get(r.loId))return instForm(r);if(r)txForm({},{t:r.t,amt:r.amt,cat:r.cat,note:r.name,rtId:r.id,acc:r.acc,d:rtDate(r,month)})}
 function backupText(){const items={};for(const[id,o]of S){const c={...o};delete c.id;items[id]=c}return JSON.stringify({app:"bukukas",v:1,exported:new Date().toISOString(),count:Object.keys(items).length,items})}
 async function copyBackup(){const t=backupText();try{await navigator.clipboard.writeText(t);toast("Cadangan disalin ("+S.size+" catatan). Tempel ke catatan atau file .json",false)}catch(e){
-  open(`<h3>Salin cadangan</h3><p class="note">Penyalinan otomatis tidak diizinkan di tampilan ini. Tekan lama teks di bawah, pilih semua, lalu salin.</p><div class="f"><textarea id="bkT" rows="10" readonly></textarea></div><div class="acts"><span></span><button type="button" class="btn" data-x>Tutup</button></div>`);$("#bkT").value=t;$("#bkT").addEventListener("focus",()=>$("#bkT").select())}}
-function restoreForm(){
+  pageNext=document.body.classList.contains("pg");open(`<h3>Salin cadangan</h3><p class="note">Penyalinan otomatis tidak diizinkan di tampilan ini. Tekan lama teks di bawah, pilih semua, lalu salin.</p><div class="f"><textarea id="bkT" rows="10" readonly></textarea></div><div class="acts"><span></span><button type="button" class="btn" data-x>Tutup</button></div>`);$("#bkT").value=t;$("#bkT").addEventListener("focus",()=>$("#bkT").select())}}
+function restoreForm(){pageNext=document.body.classList.contains("pg")||location.hash==="#pengaturan";
   open(`<h3>Pulihkan dari cadangan</h3>
   <div class="f"><label for="rsT">Tempel teks cadangan (JSON)</label><textarea id="rsT" rows="8" placeholder='{"app":"bukukas",...}'></textarea></div>
   <div class="f"><label for="rsF">atau pilih file .json</label><input id="rsF" type="file" accept=".json,application/json,text/plain"></div>
@@ -774,7 +788,7 @@ function restoreForm(){
     for(const[id,v]of data)put(id,v);try{await chain}catch(x){}
     close();render();toast(data.length+" catatan dipulihkan",false)};
 }
-function wipeForm(){
+function wipeForm(){pageNext=document.body.classList.contains("pg")||location.hash==="#pengaturan";
   const c=k=>all(k).length,n=[...S.keys()].filter(k=>k!=="cfg").length;
   open(`<h3>Hapus semua data?</h3>
   <p>Data berikut akan dihapus <b>permanen</b> dari akun Anda dan tidak bisa dikembalikan:</p>
@@ -789,13 +803,13 @@ function wipeForm(){
     ids.forEach(id=>del(id));try{await chain}catch(x){}try{localStorage.removeItem(LS)}catch(x){}
     undoFn=null;lastDel=null;close();month=today().slice(0,7);location.hash="ringkasan";render();toast(n+" catatan dihapus",false)};
 }
-function accList(){
+function accList(){pageNext=document.body.classList.contains("pg")||location.hash==="#pengaturan";
   open(`<h3>Akun</h3><p class="note" style="margin-top:-6px">Tempat menyimpan saldo: tunai, rekening bank, atau dompet digital. Total saldo semua akun menjadi saldo kas.</p>
   <div class="list tl" id="acL">${accs(true).map(a=>`<button type="button" class="row" data-ace="${esc(a.id)}"><span class="c">${esc(ACC_T[a.type]||"Lainnya")}</span><span class="t">${esc(a.name)}${a.archived?'<span class="tag warn">Diarsipkan</span>':""}</span><span class="amt">${rp(accBal(a.id))}</span></button>`).join("")}</div>
   <div class="acts"><button type="button" class="btn" id="acBack">Kembali ke Pengaturan</button><button type="button" class="btn p" id="acNew">+ Tambah akun</button></div>`);
   $("#acNew").onclick=()=>accForm();$("#acBack").onclick=()=>catForm();
   $("#acL").querySelectorAll("[data-ace]").forEach(b=>b.onclick=e=>{e.stopPropagation();const id=b.dataset.ace;accForm(S.get(id)||accs(true).find(a=>a.id===id))})}
-function accForm(a={}){
+function accForm(a={}){pageNext=document.body.classList.contains("pg")||location.hash==="#pengaturan";
   const ed=!!a.id,used=ed&&all("tx").some(t=>accOf(t)===a.id||t.acc2===a.id)||ed&&all("rt").some(r=>r.acc===a.id)||ed&&all("lo").some(l=>l.acc===a.id);
   open(`<h3>${ed?"Ubah akun":"Tambah akun"}</h3>
   <div class="f"><label for="acN">Nama akun</label><input id="acN" required value="${esc(a.name||"")}" placeholder="mis. BRI, Tunai, DANA"></div>
@@ -814,13 +828,13 @@ function accForm(a={}){
     if(o.archived&&accs().filter(x=>x.id!==a.id).length<1){toast("Sisakan minimal satu akun aktif",false);return}
     put(a.id||nid("ac"),o);render();accList();toast("Akun disimpan",false)};
 }
-function catForm(start){
+function catForm(start){pageNext=document.body.classList.contains("pg")||location.hash==="#pengaturan";
   const KIND={out:"Pengeluaran",in:"Pemasukan",as:"Jenis aset"};
   const W={out:catOut().map(n=>({o:n,n})),in:catIn().map(n=>({o:n,n})),as:catAs().map(n=>({o:n,n}))};
   const use={out:{},in:{},as:{}};
   for(const r of S.values()){const k=r.k==="tx"?r.t:r.k==="pl"?"out":r.k==="as"?"as":null;if(k&&r.cat)use[k][r.cat]=(use[k][r.cat]||0)+1}
   let cur=start||"out";
-  open(`<h3>Pengaturan</h3><p style="font-weight:600;margin:0 0 8px">Kategori</p>
+  open(`<h3>Pengaturan</h3><p style="font-weight:600;font-size:18px;margin:0 0 10px">Kategori</p>
   <div class="seg" style="grid-template-columns:repeat(3,minmax(0,1fr))">${Object.entries(KIND).map(([k,v])=>`<button type="button" data-ck="${k}">${v}</button>`).join("")}</div>
   <div id="ckList"></div>
   <div class="ck" style="grid-template-columns:minmax(0,1fr) auto;margin-top:10px"><input id="ckNew" placeholder="Nama kategori baru" aria-label="Nama kategori baru"><button type="button" class="btn" id="ckAdd">Tambah</button></div>
@@ -840,7 +854,7 @@ function catForm(start){
   draw();
   const ab=document.createElement("div");ab.className="box";ab.style.marginTop="18px";
   ab.innerHTML=`<b>Akun</b><p class="note" style="margin:4px 0 10px">${accs(true).map(a=>esc(a.name)+" "+rp(accBal(a.id))).join(" · ")}</p><button type="button" class="btn p" id="accGo">Kelola akun</button>`;
-  $("#sheet").append(ab);$("#accGo").onclick=accList;
+  $("#sheet h3").after(ab);ab.style.marginTop="0";ab.style.marginBottom="22px";$("#accGo").onclick=accList;
   const bb=document.createElement("div");bb.className="box";bb.style.marginTop="18px";
   bb.innerHTML='<b>Cadangan data</b><p class="note" style="margin:4px 0 10px">Salin seluruh data (transaksi, aset, rencana, rutin, utang piutang, kategori) sebagai teks JSON, untuk disimpan atau dipindahkan ke aplikasi lain.</p><div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="btn p" id="bkDl">Unduh cadangan (.json)</button><button type="button" class="btn" id="bkCopy">Salin cadangan</button><button type="button" class="btn" id="bkRestore">Pulihkan dari cadangan…</button></div>';
   $("#sheet").append(bb);$("#bkCopy").onclick=copyBackup;$("#bkDl").onclick=()=>{const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([backupText()],{type:"application/json"}));a.download="bukukas-cadangan-"+today()+".json";document.body.append(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000);toast("Cadangan diunduh",false)};$("#bkRestore").onclick=restoreForm;
@@ -887,7 +901,7 @@ function impForm(rows,inbox){
 let tt;function toast(m,u){$("#toastMsg").textContent=m;$("#undo").hidden=!u;$("#toast").hidden=false;clearTimeout(tt);tt=setTimeout(()=>$("#toast").hidden=true,u?6000:2500)}
 $("#undo").onclick=()=>{if(undoFn){undoFn();undoFn=null;render()}else if(lastDel){lastDel.forEach(o=>put(o.id,o));const t=lastDel.find(o=>o.k==="tx");if(t?.planId&&S.get(t.planId))put(t.planId,{...S.get(t.planId),done:true,txId:t.id,doneD:t.d});lastDel=null;render()}$("#toast").hidden=true};
 $("#fab").onclick=()=>{const v=location.hash.slice(1);v==="aset"?asForm():v==="rencana"?plForm():v==="rutin"?rtForm():v==="utang"?loForm():txForm()};
-$("#openCats").onclick=()=>catForm();$("#addRt").onclick=()=>rtForm();$("#addLo").onclick=()=>loForm();
+$("#openCats").onclick=openSettings;$("#addRt").onclick=()=>rtForm();$("#addLo").onclick=()=>loForm();
 $$("[data-lf]").forEach(b=>b.onclick=()=>{loFilter=b.dataset.lf;render()});
 $("#rtList").addEventListener("click",e=>{const b=e.target.closest("[data-rtgo]");if(b){e.stopPropagation();rtGo(b.dataset.rtgo)}});
 $("#rtAll").onclick=()=>{const m=month,un=rtFor(m).filter(r=>!rtPaid(r,m));if(!un.length)return;const ids=[];let t0=Date.now();
@@ -901,7 +915,7 @@ $("#plAuto").onclick=()=>{let T=totals(),free=T.free;if(free<=0)return;const bef
 $("#ov").addEventListener("click",e=>{if(e.target.id==="ov"||e.target.hasAttribute("data-x"))close()});
 document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("#ov").hidden)close();
   if((e.key==="n"||e.key==="N")&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName||"")&&!document.activeElement?.isContentEditable){e.preventDefault();$("#fab").click()}});
-$("#openCats2").onclick=()=>catForm();
+$("#openCats2").onclick=openSettings;
 document.addEventListener("click",e=>{const r=e.target.closest(".row");if(r&&!r.closest("#sheet")){selId=r.dataset.tx||r.dataset.as||r.dataset.pl||r.dataset.lo||r.dataset.rt||null;setTimeout(markSel)}if(!r)return;
   if(r.dataset.tx){const t=S.get(r.dataset.tx);t&&t.dbId&&S.get(t.dbId)?loForm(S.get(t.dbId)):txForm(t)}else if(r.dataset.lo)loForm(S.get(r.dataset.lo));else if(r.dataset.rt)rtForm(S.get(r.dataset.rt));else if(r.dataset.as)asForm(S.get(r.dataset.as));else if(r.dataset.pl)plForm(S.get(r.dataset.pl))});
 $$(".mprev").forEach(b=>b.onclick=()=>{month=shiftM(month,-1);render()});$$(".mnext").forEach(b=>b.onclick=()=>{month=shiftM(month,1);render()});
@@ -910,7 +924,7 @@ $("#copyCsv").onclick=async()=>{const rows=[["Tanggal","Jenis","Kategori","Catat
   const csv=rows.map(r=>r.map(c=>/[",\n;]/.test(String(c))?'"'+String(c).replace(/"/g,'""')+'"':c).join(",")).join("\n");
   try{await navigator.clipboard.writeText(csv);toast("CSV "+mLabel(month)+" disalin",false)}catch(e){toast("Tidak bisa menyalin di tampilan ini",false)}};
 const VIEWS=["ringkasan","transaksi","rutin","utang","aset","rencana"];
-function route(){const v=VIEWS.includes(location.hash.slice(1))?location.hash.slice(1):"ringkasan";VIEWS.forEach(x=>$("#v-"+x).hidden=x!==v);$$("nav.tabs a").forEach(a=>a.dataset.v===v?a.setAttribute("aria-current","page"):a.removeAttribute("aria-current"));$("#fab").textContent=v==="aset"?"+ Aset":v==="rencana"?"+ Rencana":v==="rutin"?"+ Rutin":v==="utang"?"+ Pinjaman":"+ Catat"}
+function route(){if(location.hash==="#pengaturan"){if(!document.body.classList.contains("pg"))catForm();return}if(document.body.classList.contains("pg"))closeRaw();const v=VIEWS.includes(location.hash.slice(1))?location.hash.slice(1):"ringkasan";VIEWS.forEach(x=>$("#v-"+x).hidden=x!==v);$$("nav.tabs a").forEach(a=>a.dataset.v===v?a.setAttribute("aria-current","page"):a.removeAttribute("aria-current"));$("#fab").textContent=v==="aset"?"+ Aset":v==="rencana"?"+ Rencana":v==="rutin"?"+ Rutin":v==="utang"?"+ Pinjaman":"+ Catat"}
 window.addEventListener("hashchange",route);
 
 /* ---------- mulai ---------- */
