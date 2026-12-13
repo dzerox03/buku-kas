@@ -58,6 +58,13 @@ Akun adalah tempat saldo disimpan, misalnya Tunai, rekening BRI, atau DANA. Akun
 - Transaksi yang dicatat sebelum fitur akun ada otomatis masuk ke akun **Tunai**.
 - Saldo kas di bagian atas adalah total saldo semua akun. Rinciannya tampil di **Ringkasan → Saldo per akun**, dan daftar transaksi bisa disaring per akun.
 
+## Anggaran, harga emas, dan laporan
+
+- **Anggaran bulanan:** atur di **Pengaturan → Anggaran bulanan**. Kemajuan tiap kategori tampil di Ringkasan dengan warna hijau, kuning (≥80%), atau merah (lebih). Formulir pengeluaran juga menampilkan sisa anggaran kategori itu.
+- **Sesuaikan saldo:** buka **Pengaturan → Akun → pilih akun**, lalu isi saldo sebenarnya. Selisihnya dicatat sebagai "Penyesuaian saldo" dan tidak dihitung sebagai pemasukan atau pengeluaran.
+- **Harga emas:** di tab **Aset**, tekan **Harga emas**, lalu isi harga per gram per jenis emas (Antam, Galeri24, 24K, 375, digital). Nilai semua aset emas dihitung ulang dari beratnya.
+- **Laporan tahunan:** buka tab **Laporan** untuk melihat tren per bulan, tabel, kategori terbesar, dan perbandingan dengan tahun lalu. Laporan bisa diekspor ke Excel (.csv) atau dicetak dan disimpan sebagai PDF.
+
 ## 5. Berbagi buku kas dengan pengguna lain (misalnya pasangan)
 
 1. Buka **Pengaturan**, lalu gulir ke **Pengguna buku ini**.
