@@ -45,13 +45,13 @@ Kalau nama domain Vercel diganti, ulangi langkah ini dan langkah Authorized doma
 
 1. Di versi Claude, buka **Kategori → Cadangan data → Salin cadangan**, lalu simpan teksnya.
 2. Buka alamat Vercel dan tekan **Masuk dengan Google**.
-3. Buka **Kategori → Pulihkan dari cadangan…**, tempel teksnya, lalu tekan **Pulihkan**.
+3. Buka **Setting → Pulihkan dari cadangan…**, tempel teksnya, lalu tekan **Pulihkan**.
 
 > Jangan commit file cadangan ke repositori, karena berisi data keuangan pribadi. Pola nama `cadangan*.json` dan `bukukas-cadangan-*.json` sudah diabaikan lewat `.gitignore`.
 
 ## 5. Berbagi buku kas dengan pengguna lain (misalnya pasangan)
 
-1. Buka **Kategori**, lalu gulir ke **Pengguna buku ini**.
+1. Buka **Setting**, lalu gulir ke **Pengguna buku ini**.
 2. Ketik email Google pasangan Anda, lalu tekan **Tambah**.
 3. Pasangan membuka alamat aplikasi yang sama dan tekan **Masuk dengan Google** dengan email tersebut. Buku bersama akan langsung terbuka.
 

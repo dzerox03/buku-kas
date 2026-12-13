@@ -45,7 +45,7 @@ button,input,select,textarea{font:inherit;color:inherit}
 @media(max-width:600px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
 </style>
 <header class="hero">
-  <div class="top"><h1>Buku Kas Pribadi</h1><button type="button" class="gear" id="openCats"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="10" cy="12" r="2" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="18" cy="18" r="2" fill="none" stroke="currentColor" stroke-width="2"/></svg>Kategori</button></div>
+  <div class="top"><h1>Buku Kas Pribadi</h1><button type="button" class="gear" id="openCats"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="10" cy="12" r="2" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="18" cy="18" r="2" fill="none" stroke="currentColor" stroke-width="2"/></svg>Setting</button></div>
   <div class="main">
     <div class="lab">Saldo kas saat ini<span id="hFree"></span> · <span id="sync">Memuat…</span></div>
     <div class="big num" id="hSaldo">Rp 0</div>
@@ -107,7 +107,7 @@ h2{font-size:20px;margin:24px 0 10px}
   <a href="#utang" data-v="utang">Utang Piutang</a>
   <a href="#aset" data-v="aset">Aset</a>
   <a href="#rencana" data-v="rencana">Rencana</a>
-  <div class="side-foot"><button type="button" class="btn" id="openCats2">Kategori &amp; data</button><p>Tekan <kbd>N</kbd> untuk catatan baru, <kbd>Esc</kbd> untuk menutup panel.</p></div>
+  <div class="side-foot"><button type="button" class="btn" id="openCats2">Setting</button><p>Tekan <kbd>N</kbd> untuk catatan baru, <kbd>Esc</kbd> untuk menutup panel.</p></div>
 </div></nav>
 
 <main>
@@ -767,7 +767,7 @@ function catForm(start){
   const use={out:{},in:{},as:{}};
   for(const r of S.values()){const k=r.k==="tx"?r.t:r.k==="pl"?"out":r.k==="as"?"as":null;if(k&&r.cat)use[k][r.cat]=(use[k][r.cat]||0)+1}
   let cur=start||"out";
-  open(`<h3>Atur kategori</h3>
+  open(`<h3>Setting</h3><p style="font-weight:600;margin:0 0 8px">Kategori</p>
   <div class="seg" style="grid-template-columns:repeat(3,minmax(0,1fr))">${Object.entries(KIND).map(([k,v])=>`<button type="button" data-ck="${k}">${v}</button>`).join("")}</div>
   <div id="ckList"></div>
   <div class="ck" style="grid-template-columns:minmax(0,1fr) auto;margin-top:10px"><input id="ckNew" placeholder="Nama kategori baru" aria-label="Nama kategori baru"><button type="button" class="btn" id="ckAdd">Tambah</button></div>
