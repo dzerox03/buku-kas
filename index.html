@@ -395,7 +395,7 @@ const catOut=()=>cfg().out||DEF_OUT,catIn=()=>cfg().in||DEF_IN,catAs=()=>cfg().a
 /* ---------- penyimpanan ---------- */
 const LS="bukukas.v1";
 function lsLoad(){try{const o=JSON.parse(localStorage.getItem(LS)||"{}");S=new Map(Object.entries(o))}catch(e){}}
-function lsSave(){try{localStorage.setItem(LS,JSON.stringify(Object.fromEntries(S)))}catch(e){}}
+let lsT=null;function lsSave(){clearTimeout(lsT);lsT=setTimeout(()=>{try{localStorage.setItem(LS,JSON.stringify(Object.fromEntries(S)))}catch(e){toast("Penyimpanan perangkat penuh",false)}},150)}
 let chain=Promise.resolve();
 function put(id,o){if(col&&window.__byEmail&&window.__byEmail())o={...o,by:window.__byEmail()};S.set(id,{...o,id});if(col){const body={...o,id};chain=chain.then(()=>col.doc(id).set(body)).catch(onErr)}else lsSave()}
 function del(id){S.delete(id);if(col){chain=chain.then(()=>col.doc(id).delete()).catch(onErr)}else lsSave()}
@@ -940,6 +940,7 @@ function restoreForm(){pageNext=document.body.classList.contains("pg")||location
   <div class="f"><label for="rsT">Tempel teks cadangan (JSON)</label><textarea id="rsT" rows="8" placeholder='{"app":"bukukas",...}'></textarea></div>
   <div class="f"><label for="rsF">atau pilih file .json</label><input id="rsF" type="file" accept=".json,application/json,text/plain"></div>
   <div id="rsP" class="note"></div>
+  <label class="chk"><input type="checkbox" id="rsC" checked> Tambahkan kategori baru dari cadangan ke daftar kategori</label>
   <label class="chk"><input type="checkbox" id="rsR"> Hapus data yang ada sekarang sebelum memulihkan</label>
   <div class="acts"><button type="button" class="btn" data-x>Batal</button><button class="btn p" id="rsGo" disabled>Pulihkan</button></div>`);
   let data=null;
@@ -952,7 +953,12 @@ function restoreForm(){pageNext=document.body.classList.contains("pg")||location
   $("#rsF").addEventListener("change",async()=>{const f=$("#rsF").files[0];if(f){const t=await f.text();$("#rsT").value=t.length>20000?t.slice(0,2000)+"\n…":t;parse(t)}});
   $("#sheet").onsubmit=async e=>{e.preventDefault();if(!data)return;$("#rsGo").disabled=true;$("#rsGo").textContent="Memulihkan…";
     if($("#rsR").checked)for(const id of [...S.keys()])if(!data.some(([d])=>d===id))del(id);
-    for(const[id,v]of data)put(id,v);try{await chain}catch(x){}
+    const btn=$("#rsGo"),N=data.length,prog=n=>btn.textContent="Memulihkan… "+n+"/"+N;
+    if(window.bulkPut&&col){try{await window.bulkPut(data,prog)}catch(x){toast("Gagal sebagian: "+(x.code||x.message),false);return}}
+    else{let n=0;for(const[id,v]of data){put(id,v);if(++n%200===0){prog(n);try{await chain}catch(x){}}}try{await chain}catch(x){}}
+    if($("#rsC").checked){const out=new Set(catOut()),inc=new Set(catIn()),ao=[],ai=[];
+      for(const[,v]of data)if(v.k==="tx"&&!v.x&&v.cat){if(v.t==="out"&&!out.has(v.cat)){out.add(v.cat);ao.push(v.cat)}else if(v.t==="in"&&!inc.has(v.cat)){inc.add(v.cat);ai.push(v.cat)}}
+      if(ao.length||ai.length){const lo=[...catOut()],li=[...catIn()],ins=(L,a)=>{const i=L.indexOf("Lainnya");L.splice(i<0?L.length:i,0,...a)};ins(lo,ao);ins(li,ai);put("cfg",{k:"cfg",out:lo,in:li,as:catAs()})}}
     close();render();toast(data.length+" catatan dipulihkan",false)};
 }
 function wipeForm(){pageNext=document.body.classList.contains("pg")||location.hash==="#pengaturan";
@@ -1214,6 +1220,12 @@ async function startUser(u){
     e=>{if(e.code==="permission-denied"){setSync("Aturan Firestore belum diperbarui");rulesHint(true)}else toast("Gagal membaca daftar buku: "+(e.code||e.message),false)});
 }
 window.__byEmail=()=>fbUser?myEmail():"";
+// tulis banyak dokumen sekaligus (pemulihan cadangan besar) dengan batch Firestore
+window.bulkPut=async(entries,onProg)=>{if(!fs||!book||!col)throw new Error("belum tersambung");
+  const by=myEmail();let bt=fs.batch(),n=0;
+  for(const[id,v]of entries){const body={...v,id,by};S.set(id,body);bt.set(col.doc(id),body);
+    if(++n%400===0){await bt.commit();bt=fs.batch();onProg&&onProg(n)}}
+  if(n%400)await bt.commit();onProg&&onProg(n)};
 window.acctBox=()=>{if(!useFB)return;const a=document.createElement("div");a.className="box";a.style.marginTop="18px";
   if(!fbUser){a.innerHTML='<b>Akun</b><p class="note" style="margin:4px 0 10px">Belum masuk. Data hanya tersimpan di perangkat ini.</p><button type="button" class="btn p" id="acIn">Masuk dengan Google</button>';$("#sheet").append(a);$("#acIn").onclick=signIn;return}
   if(!book){a.innerHTML='<b>Akun</b><p class="note" style="margin:4px 0 10px"></p><button type="button" class="btn" id="acOut">Keluar akun</button>';a.querySelector("p").textContent="Masuk sebagai "+(fbUser.email||"pengguna")+". Buku kas belum bisa dibuka karena aturan Firestore belum diperbarui, jadi pengguna belum bisa ditambahkan.";$("#sheet").append(a);$("#acOut").onclick=async()=>{await firebase.auth().signOut();close()};return}
