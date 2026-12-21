@@ -70,6 +70,10 @@ Akun adalah tempat saldo disimpan, misalnya Tunai, rekening BRI, atau DANA. Akun
 - **Transaksi favorit:** centang **Simpan sebagai favorit** saat mencatat. Tombolnya muncul di atas Ringkasan dan Transaksi, dan sekali ketuk langsung tercatat hari ini dengan akun dan kategorinya (bisa diurungkan). Di formulir **+ Catat**, tombol favorit hanya mengisi formulir supaya jumlahnya bisa diubah dulu. Favorit diatur di **Pengaturan → Transaksi favorit**.
 - **Kalender:** di tab Transaksi, pilih **Kalender** untuk melihat pemasukan dan pengeluaran tiap tanggal. Ketuk tanggal untuk melihat transaksinya. **+ Catat** dan tombol favorit akan memakai tanggal yang dipilih.
 
+## Biaya transfer
+
+Saat mencatat **pengeluaran** atau **transfer**, centang **Ada biaya transfer**, lalu isi biayanya atau ketuk tombol cepat **BI-FAST Rp 2.500** / **Online Rp 6.500**. Biaya dicatat sebagai pengeluaran tersendiri di kategori **Biaya admin & transfer**, diambil dari akun yang sama, dan tampil sebagai baris "↳ Biaya" di bawah transaksinya. Biaya ikut berubah atau terhapus bersama transaksi utama, dan ikut tersimpan di transaksi favorit.
+
 ## 5. Berbagi buku kas dengan pengguna lain (misalnya pasangan)
 
 1. Buka **Pengaturan**, lalu gulir ke **Pengguna buku ini**.
