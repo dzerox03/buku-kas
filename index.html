@@ -661,7 +661,7 @@ function closeRaw(){$("#ov").hidden=true;$("#sheet").innerHTML="";document.body.
 function close(){if(document.body.classList.contains("pg")&&location.hash==="#pengaturan"){closeRaw();history.length>1&&backTarget?history.back():location.hash=backTarget||"ringkasan"}else closeRaw()}
 let backTarget="";
 let settingsSub=null;
-function openSettings(sub){if(typeof sub!=="function")sub=null;if(location.hash==="#pengaturan"){(sub||catForm)()}else{settingsSub=sub;backTarget=location.hash.slice(1)||"ringkasan";location.hash="pengaturan"}}
+function openSettings(sub){if(typeof sub!=="function")sub=null;if(location.hash==="#pengaturan"){try{(sub||catForm)()}catch(e){pageNext=false;console.error(e);toast("Pengaturan gagal dibuka: "+(e.message||e),false)}}else{settingsSub=sub;backTarget=location.hash.slice(1)||"ringkasan";location.hash="pengaturan"}}
 let selId=null;function markSel(){$$(".row.sel").forEach(r=>r.classList.remove("sel"));if(selId)$$(".row").forEach(r=>{if(r.dataset.tx===selId||r.dataset.as===selId||r.dataset.pl===selId||r.dataset.lo===selId||r.dataset.rt===selId)r.classList.add("sel")})}
 
 function txForm(t={},pre={}){
@@ -1035,7 +1035,7 @@ function catForm(start){pageNext=document.body.classList.contains("pg")||locatio
   const KIND={out:"Pengeluaran",in:"Pemasukan",as:"Jenis aset"};
   const W={out:catOut().map(n=>({o:n,n})),in:catIn().map(n=>({o:n,n})),as:catAs().map(n=>({o:n,n}))};
   const use={out:{},in:{},as:{}};
-  for(const r of S.values()){const k=r.k==="tx"?r.t:r.k==="pl"?"out":r.k==="as"?"as":null;if(k&&r.cat)use[k][r.cat]=(use[k][r.cat]||0)+1}
+  for(const r of S.values()){const k=r.k==="tx"?(r.t==="in"||r.t==="out"?r.t:null):r.k==="pl"?"out":r.k==="as"?"as":null;if(k&&r.cat)use[k][r.cat]=(use[k][r.cat]||0)+1}
   let cur=start||"out";
   open(`<h3>Pengaturan</h3><p style="font-weight:600;font-size:18px;margin:0 0 10px">Kategori</p>
   <div class="seg" style="grid-template-columns:repeat(3,minmax(0,1fr))">${Object.entries(KIND).map(([k,v])=>`<button type="button" data-ck="${k}">${v}</button>`).join("")}</div>
@@ -1074,7 +1074,7 @@ function catForm(start){pageNext=document.body.classList.contains("pg")||locatio
     for(const k in W){if(W[k].some(x=>!x.n.trim())){cur=k;draw();toast("Nama kategori tidak boleh kosong",false);return}
       out[k]=[...new Set(W[k].map(x=>x.n.trim()))];if(!out[k].length){cur=k;draw();toast("Sisakan minimal satu kategori",false);return}
       map[k]={};W[k].forEach(x=>{if(x.o&&x.o!==x.n.trim())map[k][x.o]=x.n.trim()})}
-    let n=0;for(const r of [...S.values()]){const k=r.k==="tx"?r.t:r.k==="pl"?"out":r.k==="as"?"as":null;
+    let n=0;for(const r of [...S.values()]){const k=r.k==="tx"?(r.t==="in"||r.t==="out"?r.t:null):r.k==="pl"?"out":r.k==="as"?"as":null;
       if(k&&map[k][r.cat]!=null){put(r.id,{...r,cat:map[k][r.cat]});n++}}
     put("cfg",{k:"cfg",out:out.out,in:out.in,as:out.as});close();render();toast(n?`Kategori disimpan, ${n} catatan diperbarui`:"Kategori disimpan",false)};
 }
@@ -1140,7 +1140,7 @@ $("#copyCsv").onclick=async()=>{const rows=[["Tanggal","Jenis","Kategori","Catat
   const csv=rows.map(r=>r.map(c=>/[",\n;]/.test(String(c))?'"'+String(c).replace(/"/g,'""')+'"':c).join(",")).join("\n");
   try{await navigator.clipboard.writeText(csv);toast("CSV "+mLabel(month)+" disalin",false)}catch(e){toast("Tidak bisa menyalin di tampilan ini",false)}};
 const VIEWS=["ringkasan","transaksi","rutin","utang","aset","rencana","laporan"];
-function route(){if(location.hash==="#pengaturan"){if(!document.body.classList.contains("pg")){const f=settingsSub;settingsSub=null;f?(pageNext=true,f()):catForm()}return}if(document.body.classList.contains("pg"))closeRaw();const v=VIEWS.includes(location.hash.slice(1))?location.hash.slice(1):"ringkasan";VIEWS.forEach(x=>$("#v-"+x).hidden=x!==v);$$("nav.tabs a").forEach(a=>a.dataset.v===v?a.setAttribute("aria-current","page"):a.removeAttribute("aria-current"));$("#fab").textContent=v==="aset"?"+ Aset":v==="rencana"?"+ Rencana":v==="rutin"?"+ Rutin":v==="utang"?"+ Pinjaman":"+ Catat"}
+function route(){if(location.hash==="#pengaturan"){if(!document.body.classList.contains("pg")){const f=settingsSub;settingsSub=null;try{f?(pageNext=true,f()):catForm()}catch(e){pageNext=false;console.error(e);toast("Pengaturan gagal dibuka: "+(e.message||e),false)}}return}if(document.body.classList.contains("pg"))closeRaw();const v=VIEWS.includes(location.hash.slice(1))?location.hash.slice(1):"ringkasan";VIEWS.forEach(x=>$("#v-"+x).hidden=x!==v);$$("nav.tabs a").forEach(a=>a.dataset.v===v?a.setAttribute("aria-current","page"):a.removeAttribute("aria-current"));$("#fab").textContent=v==="aset"?"+ Aset":v==="rencana"?"+ Rencana":v==="rutin"?"+ Rutin":v==="utang"?"+ Pinjaman":"+ Catat"}
 window.addEventListener("hashchange",route);
 
 /* ---------- mulai ---------- */
