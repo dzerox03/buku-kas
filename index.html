@@ -951,9 +951,10 @@ function restoreForm(){pageNext=document.body.classList.contains("pg")||location
     catch(e){data=null;$("#rsP").textContent=t.trim()?"Teks ini bukan cadangan Buku Kas yang valid.":"";$("#rsGo").disabled=true}};
   $("#rsT").addEventListener("input",()=>parse($("#rsT").value));
   $("#rsF").addEventListener("change",async()=>{const f=$("#rsF").files[0];if(f){const t=await f.text();$("#rsT").value=t.length>20000?t.slice(0,2000)+"\n…":t;parse(t)}});
-  $("#sheet").onsubmit=async e=>{e.preventDefault();if(!data)return;$("#rsGo").disabled=true;$("#rsGo").textContent="Memulihkan…";
-    if($("#rsR").checked)for(const id of [...S.keys()])if(!data.some(([d])=>d===id))del(id);
-    const btn=$("#rsGo"),N=data.length,prog=n=>btn.textContent="Memulihkan… "+n+"/"+N;
+  $("#sheet").onsubmit=async e=>{e.preventDefault();if(!data)return;const btn=$("#rsGo");btn.disabled=true;btn.textContent="Memulihkan…";
+    if($("#rsR").checked){const keep=new Set(data.map(([d])=>d)),gone=[...S.keys()].filter(id=>!keep.has(id));
+      if(window.bulkDel&&col)await window.bulkDel(gone,n=>btn.textContent="Menghapus data lama… "+n+"/"+gone.length);else gone.forEach(id=>del(id))}
+    const N=data.length,prog=n=>btn.textContent="Memulihkan… "+n+"/"+N;
     if(window.bulkPut&&col){try{await window.bulkPut(data,prog)}catch(x){toast("Gagal sebagian: "+(x.code||x.message),false);return}}
     else{let n=0;for(const[id,v]of data){put(id,v);if(++n%200===0){prog(n);try{await chain}catch(x){}}}try{await chain}catch(x){}}
     if($("#rsC").checked){const out=new Set(catOut()),inc=new Set(catIn()),ao=[],ai=[];
@@ -973,7 +974,10 @@ function wipeForm(){pageNext=document.body.classList.contains("pg")||location.ha
   $("#wT").addEventListener("input",()=>$("#wOk").disabled=$("#wT").value.trim().toUpperCase()!=="HAPUS");
   $("#sheet").onsubmit=async e=>{e.preventDefault();if($("#wT").value.trim().toUpperCase()!=="HAPUS")return;
     const ids=[...S.keys()].filter(k=>k!=="cfg"||$("#wCfg").checked);$("#wOk").disabled=true;$("#wOk").textContent="Menghapus…";
-    ids.forEach(id=>del(id));try{await chain}catch(x){}try{localStorage.removeItem(LS)}catch(x){}
+    const btn=$("#wOk"),N=ids.length,prog=n=>btn.textContent="Menghapus… "+n+"/"+N;
+    if(window.bulkDel&&col){try{await window.bulkDel(ids,prog)}catch(x){btn.disabled=false;btn.textContent="Hapus permanen";toast("Gagal menghapus: "+(x.code||x.message)+". Coba lagi.",false);return}}
+    else{let n=0;for(const id of ids){del(id);if(++n%200===0){prog(n);try{await chain}catch(x){}}}try{await chain}catch(x){}}
+    try{localStorage.removeItem(LS)}catch(x){}
     undoFn=null;lastDel=null;close();month=today().slice(0,7);location.hash="ringkasan";render();toast(n+" catatan dihapus",false)};
 }
 function accList(){pageNext=document.body.classList.contains("pg")||location.hash==="#pengaturan";
@@ -1221,6 +1225,11 @@ async function startUser(u){
 }
 window.__byEmail=()=>fbUser?myEmail():"";
 // tulis banyak dokumen sekaligus (pemulihan cadangan besar) dengan batch Firestore
+// hapus banyak dokumen sekaligus dengan batch Firestore
+window.bulkDel=async(ids,onProg)=>{if(!fs||!book||!col)throw new Error("belum tersambung");
+  let bt=fs.batch(),n=0;
+  for(const id of ids){S.delete(id);bt.delete(col.doc(id));if(++n%400===0){await bt.commit();bt=fs.batch();onProg&&onProg(n)}}
+  if(n%400)await bt.commit();onProg&&onProg(n)};
 window.bulkPut=async(entries,onProg)=>{if(!fs||!book||!col)throw new Error("belum tersambung");
   const by=myEmail();let bt=fs.batch(),n=0;
   for(const[id,v]of entries){const body={...v,id,by};S.set(id,body);bt.set(col.doc(id),body);
