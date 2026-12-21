@@ -65,6 +65,11 @@ Akun adalah tempat saldo disimpan, misalnya Tunai, rekening BRI, atau DANA. Akun
 - **Harga emas:** di tab **Aset**, tekan **Harga emas**, lalu isi harga per gram per jenis emas (Antam, Galeri24, 24K, 375, digital). Nilai semua aset emas dihitung ulang dari beratnya.
 - **Laporan tahunan:** buka tab **Laporan** untuk melihat tren per bulan, tabel, kategori terbesar, dan perbandingan dengan tahun lalu. Laporan bisa diekspor ke Excel (.csv) atau dicetak dan disimpan sebagai PDF.
 
+## Favorit dan kalender
+
+- **Transaksi favorit:** centang **Simpan sebagai favorit** saat mencatat. Tombolnya muncul di atas Ringkasan dan Transaksi, dan sekali ketuk langsung tercatat hari ini dengan akun dan kategorinya (bisa diurungkan). Di formulir **+ Catat**, tombol favorit hanya mengisi formulir supaya jumlahnya bisa diubah dulu. Favorit diatur di **Pengaturan → Transaksi favorit**.
+- **Kalender:** di tab Transaksi, pilih **Kalender** untuk melihat pemasukan dan pengeluaran tiap tanggal. Ketuk tanggal untuk melihat transaksinya. **+ Catat** dan tombol favorit akan memakai tanggal yang dipilih.
+
 ## 5. Berbagi buku kas dengan pengguna lain (misalnya pasangan)
 
 1. Buka **Pengaturan**, lalu gulir ke **Pengguna buku ini**.

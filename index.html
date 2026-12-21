@@ -114,6 +114,7 @@ h2{font-size:20px;margin:24px 0 10px}
 <main>
 <div id="inbox"></div>
 <section id="v-ringkasan">
+  <div class="favbar" hidden></div>
   <div class="panel" id="accPanel" style="margin-bottom:20px" hidden></div>
   <div class="monthbar"><button class="ib mprev" aria-label="Bulan sebelumnya">‹</button><b class="mlabel"></b><button class="ib mnext" aria-label="Bulan berikutnya">›</button></div>
   <div class="panel rtmini" id="rtMini" hidden></div>
@@ -147,6 +148,21 @@ h2{font-size:20px;margin:24px 0 10px}
 .tsum b{font-family:"Space Grotesk",sans-serif;font-size:clamp(15px,3.6vw,19px);color:var(--ink)}.tsum b.in{color:var(--gd)}
 .tnote{font-size:12px;color:var(--mut);text-align:center;margin-top:6px}
 .tl.list,.tl{border-top:0}
+.favbar{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 12px;margin:0 0 6px;scrollbar-width:thin}
+.fchip{flex:none;display:grid;text-align:left;gap:0;min-height:48px;padding:6px 14px;border:1px solid var(--line);border-radius:14px;background:var(--card);cursor:pointer;max-width:14em}
+.fchip b{font-weight:600;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.fchip span{font-size:12px;color:var(--mut);white-space:nowrap}
+.fchip.in span{color:var(--gd)}.fchip:active{transform:scale(.97)}.fchip.add{place-content:center;color:var(--gd);font-weight:600;border-style:dashed}
+.fchip.mini{min-height:40px;padding:4px 12px}
+.monthbar{flex-wrap:wrap}.seg.tmode{margin:0 0 0 auto;grid-template-columns:1fr 1fr;width:auto}.seg.tmode button{padding:0 14px;min-height:40px}
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));border-top:1px solid var(--line);border-left:1px solid var(--line);margin-bottom:12px}
+.cal .hd{font-size:12px;font-weight:600;color:var(--mut);text-align:center;padding:6px 0;border-right:1px solid var(--line);border-bottom:1px solid var(--line)}
+.cal .hd.sun,.cal .cd.sun .dt{color:var(--red)}.cal .hd.sat,.cal .cd.sat .dt{color:#2f6fdf}
+.cal .cd{min-height:66px;border-right:1px solid var(--line);border-bottom:1px solid var(--line);padding:4px 4px 3px;background:none;border-top:0;border-left:0;text-align:left;cursor:pointer;display:flex;flex-direction:column;gap:1px;min-width:0;font:inherit;color:inherit}
+.cal .cd.out{background:var(--mist);opacity:.35;cursor:default}
+.cal .cd .dt{font-size:13px;font-weight:600}.cal .cd.today .dt{background:var(--g);color:#04140c;border-radius:99px;width:22px;height:22px;display:grid;place-items:center}
+.cal .cd small{font-size:11px;line-height:1.2;white-space:nowrap;overflow:hidden;font-variant-numeric:tabular-nums}.cal .cd .ci{color:var(--gd)}.cal .cd .co{color:var(--red)}
+.cal .cd.sel{box-shadow:inset 0 0 0 2px var(--g)}
+@media(min-width:700px){.cal .cd{min-height:84px;padding:6px}.cal .cd small{font-size:12px}}
 .bud{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;padding:7px 0;border-bottom:1px solid var(--line);font-size:14px}
 .bud .tr{grid-column:1/3;height:8px;background:var(--mist);border-radius:5px;overflow:hidden}.bud .tr i{display:block;height:100%;border-radius:5px}
 .bud small{grid-column:1/3;color:var(--mut);font-size:12px}.bud.tot{border-bottom-width:2px}
@@ -191,7 +207,10 @@ body.pg #openCats2{background:var(--mist);border-color:var(--g)}
 .sumline b{color:var(--ink)}
 </style>
 <section id="v-transaksi" hidden>
-  <div class="monthbar"><button class="ib mprev" aria-label="Bulan sebelumnya">‹</button><b class="mlabel"></b><button class="ib mnext" aria-label="Bulan berikutnya">›</button></div>
+  <div class="monthbar"><button class="ib mprev" aria-label="Bulan sebelumnya">‹</button><b class="mlabel"></b><button class="ib mnext" aria-label="Bulan berikutnya">›</button>
+    <div class="seg tmode" role="group" aria-label="Tampilan"><button type="button" data-tm="list">Daftar</button><button type="button" data-tm="cal">Kalender</button></div></div>
+  <div class="favbar" hidden></div>
+  <div id="calView" hidden></div>
   <div class="tools">
     <input id="q" type="search" placeholder="Cari catatan atau kategori">
     <select id="fType" aria-label="Jenis"><option value="">Semua</option><option value="in">Pemasukan</option><option value="out">Pengeluaran</option><option value="tf">Transfer</option></select>
@@ -432,7 +451,7 @@ function render(){
   const cur=month===today().slice(0,7);
   $("#hInL").textContent="Pemasukan "+(cur?"bulan ini":mLabel(month));$("#hOutL").textContent="Pengeluaran "+(cur?"bulan ini":mLabel(month));
   $$(".mlabel").forEach(e=>e.textContent=mLabel(month));setTimeout(markSel);
-  rAcc();rBud();rLap();rRingkasan(T);rTx();rRt();rLo(T);rAset();rPlan(T);
+  rFav();rAcc();rBud();rLap();rRingkasan(T);rTx();rRt();rLo(T);rAset();rPlan(T);
 }
 function rRingkasan(T){
   pie("#pieOut","out");pie("#pieIn","in");
@@ -533,6 +552,47 @@ function lapCSV(){const y=year,D=lapData(y),r=[["Laporan tahun "+y],[],["Bulan",
   D.M.forEach(x=>r.push([BULAN[+x.m.slice(5)-1],x.i,x.o,x.i-x.o]));const I=D.M.reduce((s,x)=>s+x.i,0),O=D.M.reduce((s,x)=>s+x.o,0);r.push(["Total",I,O,I-O]);
   r.push([],["Kategori pengeluaran","Jumlah","Persen"]);Object.entries(D.cat).sort((a,b)=>b[1]-a[1]).forEach(([c,v])=>r.push([c,v,O?Math.round(v/O*1000)/10:0]));
   return r.map(x=>x.map(c=>/[";\n]/.test(String(c))?'"'+String(c).replace(/"/g,'""')+'"':c).join(";")).join("\r\n")}
+/* --- favorit --- */
+const favs=()=>all("fv").sort((a,b)=>(b.uses||0)-(a.uses||0)||(a.ts||0)-(b.ts||0));
+const short=n=>n>=1e6?(Math.round(n/1e5)/10).toString().replace(".",",")+"jt":n>=1e3?Math.round(n/1e3)+"rb":String(n);
+function favChips(mini){return favs().map(f=>`<button type="button" class="fchip${f.t==="in"?" in":""}${mini?" mini":""}" data-fav="${esc(f.id)}"><b>${esc(f.name)}</b><span>${f.t==="tf"?"⇄ ":f.t==="in"?"+":"−"}${rp(f.amt)}</span></button>`).join("")}
+function rFav(){const F=favs();$$("main .favbar").forEach(el=>{el.hidden=!F.length;if(!F.length)return;el.innerHTML=favChips()+`<button type="button" class="fchip add" data-favmng>Atur</button>`})}
+function favUse(id){const f=S.get(id);if(!f)return;const d=location.hash==="#transaksi"&&txMode==="cal"&&selDay?selDay:today();
+  const tid=nid("t"),o={k:"tx",t:f.t,amt:f.amt,d,cat:f.t==="tf"?"Transfer":f.cat,note:f.note||f.name,acc:f.acc||defAcc(),ts:Date.now()};
+  if(f.t==="tf"){o.acc2=f.acc2;o.x=true;o.nc=true}
+  put(tid,o);const before={...f};put(f.id,{...f,uses:(f.uses||0)+1});month=d.slice(0,7);render();
+  lastDel=null;undoFn=()=>{S.has(tid)&&del(tid);put(before.id,before)};toast("Tercatat: "+f.name+" "+rp(f.amt)+(d!==today()?" · "+fmtD(d):""),true)}
+document.addEventListener("click",e=>{const c=e.target.closest(".favbar [data-fav]");if(c){favUse(c.dataset.fav);return}if(e.target.closest(".favbar [data-favmng]"))openSettings(()=>favList())});
+function favList(){pageNext=true;const F=favs();
+  open(`<h3>Transaksi favorit</h3><p class="note" style="margin-top:-6px">Transaksi yang sering berulang. Ketuk tombolnya di Ringkasan atau Transaksi untuk langsung mencatat. Tambah favorit lewat centang <b>Simpan sebagai favorit</b> saat mencatat transaksi.</p>
+  <div class="list tl" id="fvL">${F.length?F.map(f=>`<button type="button" class="row" data-fve="${esc(f.id)}"><span class="c">${f.t==="tf"?"Transfer":esc(f.cat)}<br>${esc(accName(f.acc||defAcc()))}${f.t==="tf"?" → "+esc(accName(f.acc2)):""}</span><span class="t">${esc(f.name)}<span class="tag">${f.uses||0}×</span></span><span class="amt ${f.t}">${rp(f.amt)}</span></button>`).join(""):'<p class="empty">Belum ada favorit.</p>'}</div>
+  <div class="acts"><button type="button" class="btn" id="fvBack">Kembali ke Pengaturan</button><span></span></div>`);
+  $("#fvBack").onclick=()=>catForm();
+  $$("#fvL [data-fve]").forEach(b=>b.onclick=e=>{e.stopPropagation();favForm(S.get(b.dataset.fve))})}
+function favForm(f){pageNext=true;
+  open(`<h3>Ubah favorit</h3>
+  <div class="f"><label for="fvN">Nama tombol</label><input id="fvN" required value="${esc(f.name)}"></div>
+  <div class="f2"><div class="f"><label for="fvA">Jumlah</label>${money("fvA",f.amt)}</div>${accSel("fvAc",f.acc,f.t==="tf"?"Dari akun":"Akun")}</div>
+  ${f.t==="tf"?`<div class="f"><label for="fvAc2">Ke akun</label><select id="fvAc2">${accOpts(f.acc2)}</select></div>`:`<div class="f"><label for="fvC">Kategori</label><select id="fvC">${opts(f.t==="in"?catIn():catOut(),f.cat)}</select></div>`}
+  <div class="f"><label for="fvT">Catatan transaksi</label><input id="fvT" value="${esc(f.note||"")}"></div>
+  <div class="acts"><button type="button" class="btn d" id="fvDel">Hapus</button><button class="btn p">Simpan</button></div>`);
+  $("#fvDel").onclick=()=>{del(f.id);undoFn=null;lastDel=[f];render();favList();toast("Favorit dihapus",true)};
+  $("#sheet").onsubmit=e=>{e.preventDefault();const amt=num($("#fvA").value),name=$("#fvN").value.trim();if(!amt||!name){(!name?$("#fvN"):$("#fvA")).focus();return}
+    const o={...f,name,amt,acc:$("#fvAc").value,note:$("#fvT").value.trim()};if(f.t==="tf"){o.acc2=$("#fvAc2").value;if(o.acc2===o.acc){toast("Akun asal dan tujuan harus berbeda",false);return}}else o.cat=$("#fvC").value;
+    put(f.id,o);render();favList();toast("Favorit disimpan",false)}}
+/* --- kalender --- */
+let txMode=(()=>{try{return localStorage.getItem("bukukas.txmode")||"list"}catch(e){return"list"}})(),selDay=null;
+function rCal(list){const el=$("#calView");el.hidden=txMode!=="cal";$$("[data-tm]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.tm===txMode));if(txMode!=="cal")return;
+  const[y,m]=month.split("-").map(Number),first=new Date(y,m-1,1),days=new Date(y,m,0).getDate(),lead=(first.getDay()+6)%7,td=today(),D={};
+  list.forEach(t=>{if(t.x)return;const x=D[t.d]||(D[t.d]={i:0,o:0});t.t==="in"?x.i+=t.amt:x.o+=t.amt});
+  if(!selDay||!selDay.startsWith(month))selDay=td.startsWith(month)?td:null;
+  let h=["Sen","Sel","Rab","Kam","Jum","Sab","Min"].map((d,i)=>`<div class="hd${i===5?" sat":i===6?" sun":""}">${d}</div>`).join("");
+  for(let i=0;i<lead;i++)h+='<div class="cd out"></div>';
+  for(let d=1;d<=days;d++){const ds=month+"-"+String(d).padStart(2,"0"),x=D[ds],wd=(lead+d-1)%7;
+    h+=`<button type="button" class="cd${wd===5?" sat":wd===6?" sun":""}${ds===td?" today":""}${ds===selDay?" sel":""}" data-day="${ds}" aria-label="${fmtD(ds)}"><span class="dt">${d}</span>${x?.i?`<small class="ci">+${short(x.i)}</small>`:""}${x?.o?`<small class="co">−${short(x.o)}</small>`:""}</button>`}
+  const tail=(7-(lead+days)%7)%7;for(let i=0;i<tail;i++)h+='<div class="cd out"></div>';
+  el.innerHTML=`<div class="cal">${h}</div>`;
+  el.querySelectorAll("[data-day]").forEach(b=>b.onclick=()=>{selDay=b.dataset.day;rTx()})}
 function rTx(){
   const q=$("#q").value.trim().toLowerCase(),ft=$("#fType").value;
   const fa=$("#fAcc").value,L0=accs(true);$("#fAcc").innerHTML='<option value="">Semua akun</option>'+L0.map(a=>`<option value="${esc(a.id)}"${a.id===fa?" selected":""}>${esc(a.name)}</option>`).join("");$("#fAcc").value=fa;$("#fAcc").hidden=L0.length<2;
@@ -541,11 +601,12 @@ function rTx(){
   $("#txSum").innerHTML=`<div class="tsum"><div><span>Pemasukan</span><b class="num in">${rp(i)}</b></div><div><span>Pengeluaran</span><b class="num">${rp(o)}</b></div><div><span>Selisih</span><b class="num">${rp(i-o)}</b></div></div><div class="tnote">${list.length} transaksi${xi?` · ${xi} utang piutang/penyesuaian tidak dihitung`:""}</div>`;
   const HARI=["Min","Sen","Sel","Rab","Kam","Jum","Sab"],day={};
   list.forEach(t=>{const d=day[t.d]||(day[t.d]={i:0,o:0});if(!t.x)t.t==="in"?d.i+=t.amt:d.o+=t.amt});
+  rCal(list);const shown=txMode==="cal"?(selDay?list.filter(t=>t.d===selDay):[]):list;
   let last="",h="";
-  for(const t of list){if(t.d!==last){const[y,m,dd]=t.d.split("-"),wd=new Date(+y,+m-1,+dd).getDay(),D=day[t.d];
+  for(const t of shown){if(t.d!==last){const[y,m,dd]=t.d.split("-"),wd=new Date(+y,+m-1,+dd).getDay(),D=day[t.d];
       h+=`${last?'<div class="dgap"></div>':""}<div class="dg"><b class="dn">${+dd}</b><span class="wd${wd===0?" sun":wd===6?" sat":""}">${HARI[wd]}</span><span class="my">${m}.${y}</span><span class="num di">${D.i?rp(D.i):""}</span><span class="num do">${D.o?rp(D.o):""}</span></div>`;last=t.d}
     h+=`<button type="button" class="row" data-tx="${esc(t.id)}"><span class="c">${t.t==="tf"?"Transfer":esc(t.cat)}</span><span class="t">${esc(t.note||(t.t==="tf"?"Transfer":t.cat))}${t.assetId?'<span class="tag">Aset</span>':""}${t.planId?'<span class="tag">Rencana</span>':""}${t.rtId?'<span class="tag">Rutin</span>':""}${t.adj?'<span class="tag">Penyesuaian</span>':""}${t.dbId?`<span class="tag">${t.nc?"Non-kas":esc(t.cat)}</span>`:""}</span>${t.t==="tf"?`<span class="tag">${esc(accName(t.acc))} → ${esc(accName(t.acc2))}</span>`:""}</span><span class="amt ${t.t}">${t.t==="tf"?"":t.t==="in"?"+":"−"}${rp(t.amt)}</span></button>`}
-  $("#txList").innerHTML=h||`<p class="empty">Belum ada transaksi. Tekan “+ Catat” untuk mulai.</p>`;
+  $("#txList").innerHTML=h||(txMode==="cal"?`<p class="empty">${selDay?"Tidak ada transaksi pada "+fmtD(selDay)+". Tekan “+ Catat” untuk menambah di tanggal ini.":"Ketuk tanggal untuk melihat transaksinya."}</p>`:`<p class="empty">Belum ada transaksi. Tekan “+ Catat” untuk mulai.</p>`);
 }
 function rAset(){
   const as=all("as").sort((a,b)=>(b.d||"").localeCompare(a.d||""));
@@ -582,7 +643,7 @@ function rPlan(T){
 const opts=(a,v)=>(v&&!a.includes(v)?[...a,v]:a).map(x=>`<option${x===v?" selected":""}>${esc(x)}</option>`).join("");
 const money=(id,v)=>`<input id="${id}" inputmode="numeric" required value="${v?nf.format(v):""}" placeholder="0" data-money>`;
 let pageNext=false,pageNoFocus=false;
-function open(html){const pg=pageNext;pageNext=false;$("#toast").hidden=true;$("#sheet").onclick=null;$("#sheet").onsubmit=null;
+function open(html){const pg=pageNext;pageNext=false;$("#toast").hidden=true;$("#sheet").onclick=null;$("#sheet").onsubmit=null;delete $("#sheet").dataset.fav;
   $("#sheet").innerHTML=(pg?'<button type="button" class="x back" data-x aria-label="Kembali">‹ Kembali</button>':'<button type="button" class="x" data-x aria-label="Tutup">×</button>')+html;
   $("#ov").hidden=false;document.body.classList.toggle("pg",pg);document.body.classList.toggle("pop",!pg);if(pg){$("#ov").scrollTop=0;$("#sheet").scrollTop=0;pageNoFocus=true}$$("#sheet [data-money]").forEach(i=>i.addEventListener("input",()=>{const n=num(i.value);i.value=n?nf.format(n):""}));/* fokus otomatis hanya untuk mouse/keyboard; di layar sentuh keyboard tidak langsung muncul */
   if(pageNoFocus){pageNoFocus=false}else if(matchMedia("(pointer:fine)").matches&&!matchMedia("(any-pointer:coarse)").matches)setTimeout(()=>$("#sheet input:not([type=checkbox]):not([readonly])")?.focus({preventScroll:true}),50);else if(document.activeElement&&document.activeElement!==document.body)document.activeElement.blur()}
@@ -607,7 +668,13 @@ function txForm(t={},pre={}){
   <div class="box" id="asBox" hidden><div class="f"><label for="fAN">Nama aset</label><input id="fAN" value="${esc(as?.name||pre.note||"")}" placeholder="mis. Laptop kerja"></div>
   <div class="f2"><div class="f"><label for="fAC">Jenis aset</label><select id="fAC">${opts(catAs(),as?.cat)}</select></div>
   <div class="f"><label for="fAQ">Berat (gram)</label><input id="fAQ" inputmode="decimal" value="${as?.qty?String(as.qty).replace(".",","):""}" placeholder="opsional"></div></div></div></div>
+  <label class="chk"><input type="checkbox" id="fFav"> Simpan sebagai favorit</label>
   <div class="acts">${ed?'<button type="button" class="btn d" id="fDel">Hapus</button>':'<button type="button" class="btn" data-x>Batal</button>'}<button class="btn p">Simpan</button></div>`);
+  if(!ed&&favs().length){const fb=document.createElement("div");fb.className="favbar";fb.style.paddingBottom="10px";fb.innerHTML=favChips(true);$("#sheet h3").after(fb);
+    fb.onclick=e=>{const c=e.target.closest("[data-fav]");if(!c)return;e.stopPropagation();const f=S.get(c.dataset.fav);if(!f)return;setTy(f.t);
+      $("#fA").value=nf.format(f.amt);if(f.t!=="tf"&&[...$("#fC").options].some(x=>x.value===f.cat))$("#fC").value=f.cat;
+      if(f.acc&&[...$("#fAcc1").options].some(x=>x.value===f.acc))$("#fAcc1").value=f.acc;if(f.t==="tf"&&f.acc2)$("#fAcc2").value=f.acc2;$("#fN").value=f.note||f.name;
+      fb.querySelectorAll(".fchip").forEach(x=>x.style.borderColor=x===c?"var(--g)":"");tog();$("#sheet").dataset.fav=f.id}}
   let cur=ty;
   const setTy=v=>{cur=v;$$("[data-ty]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.ty===v));if(v!=="tf")$("#fC").innerHTML=opts(v==="in"?catIn():catOut(),t.t===v?t.cat:pre.cat||(v==="out"&&pre.asset?"Pembelian Aset":""));
     $("#fC").closest(".f").hidden=v==="tf";$("#toWrap").hidden=v!=="tf";$('label[for="fAcc1"]').textContent=v==="tf"?"Dari akun":"Akun";$("#asWrap").hidden=v!=="out";tog()};
@@ -627,6 +694,9 @@ function txForm(t={},pre={}){
     if(wantA){const aid=o.assetId||nid("a"),old=S.get(aid)||{};put(aid,{k:"as",name:$("#fAN").value.trim()||o.note||o.cat,cat:$("#fAC").value,d:o.d,cost:amt,val:old.val==null||old.val===old.cost?amt:old.val,txId:id,ts:old.ts||Date.now(),sold:!!old.sold,qty:dec($("#fAQ").value)||null,note:old.note||""});o.assetId=aid}
     else if(o.assetId){del(o.assetId);o.assetId=null}
     put(id,o);
+    if(!ed&&$("#sheet").dataset.fav&&S.get($("#sheet").dataset.fav)){const f=S.get($("#sheet").dataset.fav);put(f.id,{...f,uses:(f.uses||0)+1})}
+    if($("#fFav").checked){const ex=favs().find(f=>f.t===o.t&&(f.note||"")===o.note&&f.acc===o.acc&&(o.t==="tf"?f.acc2===o.acc2:f.cat===o.cat));
+      const fo={k:"fv",name:o.note||o.cat,t:o.t,amt:o.amt,cat:o.cat,acc:o.acc,acc2:o.acc2||null,note:o.note,uses:ex?.uses||1,ts:ex?.ts||Date.now()};put(ex?.id||nid("fv"),fo)}
     if(o.planId&&S.get(o.planId))put(o.planId,{...S.get(o.planId),done:true,txId:id,doneD:o.d});
     month=o.d.slice(0,7);close();render();toast(ed?"Perubahan disimpan":"Transaksi dicatat",false)};
 }
@@ -972,6 +1042,9 @@ function catForm(start){pageNext=document.body.classList.contains("pg")||locatio
   const gb=document.createElement("div");gb.className="box";gb.style.margin="0 0 22px";const Bn=Object.values(bud()).filter(x=>x>0);
   gb.innerHTML=`<b>Anggaran bulanan</b><p class="note" style="margin:4px 0 10px">${Bn.length?Bn.length+" kategori dibatasi · total "+rp(Bn.reduce((s,x)=>s+x,0))+" per bulan":"Belum diatur"}</p><button type="button" class="btn p" id="budGo">Atur anggaran</button>`;
   ab.after(gb);$("#budGo").onclick=budForm;
+  const fvb=document.createElement("div");fvb.className="box";fvb.style.margin="-8px 0 22px";const nF=favs().length;
+  fvb.innerHTML=`<b>Transaksi favorit</b><p class="note" style="margin:4px 0 10px">${nF?nF+" favorit tersimpan":"Belum ada. Centang “Simpan sebagai favorit” saat mencatat transaksi."}</p>${nF?'<button type="button" class="btn p" id="fvGo">Kelola favorit</button>':""}`;
+  gb.after(fvb);if($("#fvGo"))$("#fvGo").onclick=favList;
   const bb=document.createElement("div");bb.className="box";bb.style.marginTop="18px";
   bb.innerHTML='<b>Cadangan data</b><p class="note" style="margin:4px 0 10px">Salin seluruh data (transaksi, aset, rencana, rutin, utang piutang, kategori) sebagai teks JSON, untuk disimpan atau dipindahkan ke aplikasi lain.</p><div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="btn p" id="bkDl">Unduh cadangan (.json)</button><button type="button" class="btn" id="bkCopy">Salin cadangan</button><button type="button" class="btn" id="bkRestore">Pulihkan dari cadangan…</button></div>';
   $("#sheet").append(bb);$("#bkCopy").onclick=copyBackup;$("#bkDl").onclick=()=>{const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([backupText()],{type:"application/json"}));a.download="bukukas-cadangan-"+today()+".json";document.body.append(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000);toast("Cadangan diunduh",false)};$("#bkRestore").onclick=restoreForm;
@@ -1017,7 +1090,8 @@ function impForm(rows,inbox){
 /* ---------- interaksi ---------- */
 let tt;function toast(m,u){$("#toastMsg").textContent=m;$("#undo").hidden=!u;$("#toast").hidden=false;clearTimeout(tt);tt=setTimeout(()=>$("#toast").hidden=true,u?6000:2500)}
 $("#undo").onclick=()=>{if(undoFn){undoFn();undoFn=null;render()}else if(lastDel){lastDel.forEach(o=>put(o.id,o));const t=lastDel.find(o=>o.k==="tx");if(t?.planId&&S.get(t.planId))put(t.planId,{...S.get(t.planId),done:true,txId:t.id,doneD:t.d});lastDel=null;render()}$("#toast").hidden=true};
-$("#fab").onclick=()=>{const v=location.hash.slice(1);v==="aset"?asForm():v==="rencana"?plForm():v==="rutin"?rtForm():v==="utang"?loForm():txForm()};
+$("#fab").onclick=()=>{const v=location.hash.slice(1);v==="aset"?asForm():v==="rencana"?plForm():v==="rutin"?rtForm():v==="utang"?loForm():txForm({},v==="transaksi"&&txMode==="cal"&&selDay?{d:selDay}:{})};
+$$("[data-tm]").forEach(b=>b.onclick=()=>{txMode=b.dataset.tm;try{localStorage.setItem("bukukas.txmode",txMode)}catch(e){}rTx()});
 $("#openCats").onclick=openSettings;$("#addRt").onclick=()=>rtForm();$("#addLo").onclick=()=>loForm();
 $$("[data-lf]").forEach(b=>b.onclick=()=>{loFilter=b.dataset.lf;render()});
 $("#rtList").addEventListener("click",e=>{const b=e.target.closest("[data-rtgo]");if(b){e.stopPropagation();rtGo(b.dataset.rtgo)}});
