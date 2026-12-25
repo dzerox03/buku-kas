@@ -44,10 +44,7 @@ button,input,select,textarea{font:inherit;color:inherit}
 #syncB[data-s=warn]{color:var(--red);font-size:12px;line-height:1.25;text-align:left}#syncB[data-s=warn] #sync{display:block}
 #syncB[data-s=warn] .no{display:inline}#syncB:not([data-s=ok]) .yes{display:none}
 .inout{display:flex;flex-wrap:wrap;gap:2px 18px;font-size:14px;color:var(--mut);margin:-6px 0 16px}.inout b{color:var(--ink);margin-left:4px}.inout b.in{color:var(--gd)}
-.wealth{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-bottom:12px}
-.wealth>*{border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--card);color:inherit;text-decoration:none}
-.wealth b{display:block;font-size:clamp(16px,4.4vw,20px)}.wealth span{font-size:13px;color:var(--mut)}a.go2:hover{border-color:var(--g)}
-.wealth a span{color:var(--gd)}
+.dsum.wealth{grid-template-columns:repeat(2,minmax(0,1fr))}.wealth a{color:inherit;text-decoration:none}.wealth a span{color:var(--gd)}
 </style>
 <header class="appbar"><div class="in">
   <h1>Buku Kas Pribadi</h1>
@@ -85,11 +82,11 @@ h2{font-size:20px;margin:24px 0 10px}
 .pie circle{transition:stroke-width .15s}.pie circle.on{stroke-width:9}
 .pie .ctr{position:absolute;inset:0;display:grid;place-content:center;text-align:center;font-size:12px;color:var(--mut);line-height:1.3;padding:0 26px}
 .pie .ctr b{display:block;color:var(--ink);font-family:"Space Grotesk",sans-serif;font-size:14px;white-space:nowrap}
-.lg{display:grid;grid-template-columns:12px minmax(0,1fr) auto 10px;gap:4px 8px;align-items:center;font-size:14px;padding:5px 4px;border-radius:6px;cursor:pointer;width:100%;min-height:44px;border:0;background:none;text-align:left}
-.lg .go{color:var(--mut);font-size:18px;line-height:1;grid-row:1/3;grid-column:4}.pie circle{cursor:pointer}
+.lg{display:grid;grid-template-columns:11px minmax(0,1fr) auto auto 8px;gap:0 8px;align-items:center;font-size:13px;padding:0 2px;border-radius:6px;cursor:pointer;width:100%;min-height:36px;border:0;background:none;text-align:left}
+.lg span:nth-child(2){white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.lg .go{color:var(--mut);font-size:16px;line-height:1}.pie circle{cursor:pointer}
 .lg.on{background:var(--mist)}
-.lg i{width:12px;height:12px;border-radius:3px}
-.lg small{grid-column:2/4;color:var(--mut);font-size:12px;margin-top:-4px}
+.lg i{width:11px;height:11px;border-radius:3px}
+.lg small{color:var(--mut);font-size:12px}
 @media(max-width:420px){.pie{grid-template-columns:minmax(0,1fr)}.pie .dn{margin:0 auto}}
 .legend{font-size:13px;color:var(--mut);display:flex;gap:14px}
 .legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}
@@ -116,12 +113,12 @@ h2{font-size:20px;margin:24px 0 10px}
   <div class="monthbar"><button class="ib mprev" aria-label="Bulan sebelumnya">‹</button><b class="mlabel"></b><button class="ib mnext" aria-label="Bulan berikutnya">›</button></div>
   <div class="inout"><span>Masuk<b class="num in" id="hIn">Rp 0</b></span><span>Keluar<b class="num" id="hOut">Rp 0</b></span></div>
   <div class="panel rtmini" id="rtMini" hidden></div>
-  <div class="panel" id="budPanel" style="margin-bottom:20px" hidden></div>
+  <div class="panel" id="budPanel" style="margin-bottom:10px" hidden></div>
   <div class="grid2">
     <div class="panel"><h3>Rincian pengeluaran</h3><div id="pieOut"></div></div>
     <div class="panel"><h3>Rincian pemasukan</h3><div id="pieIn"></div></div>
   </div>
-  <div class="panel" style="margin-top:20px"><h3>Enam bulan terakhir</h3><div class="legend"><span><i style="background:var(--g)"></i>Pemasukan</span><span><i style="background:var(--red)"></i>Pengeluaran</span></div><div id="sixBars"></div></div>
+  <div class="panel" style="margin-top:10px"><h3>Enam bulan terakhir</h3><div class="legend"><span><i style="background:var(--g)"></i>Pemasukan</span><span><i style="background:var(--red)"></i>Pengeluaran</span></div><div id="sixBars"></div></div>
   <h2>Rencana prioritas tinggi</h2>
   <div id="topPlans"></div>
 </section>
@@ -191,14 +188,12 @@ body.pg #openCats2{background:var(--mist);border-color:var(--g)}
 .dg .my{font-size:13px;color:var(--mut)}
 .dg .di{color:var(--gd);text-align:right;font-size:14px;font-weight:600}
 .dg .do{text-align:right;font-size:14px;font-weight:600;min-width:6.5em}
-.tl .row{grid-template-columns:minmax(0,clamp(5.6em,18vw,9em)) minmax(0,1fr) auto;gap:0 12px;padding:9px 4px;min-height:44px;align-items:center;border-bottom:0}
-.tl .row .c{font-size:13px;line-height:1.3;color:var(--mut);overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
-.tl .row .t{grid-column:2;line-height:1.35;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
-.tl .row .amt{grid-row:1;grid-column:3;font-size:15px}
-.tl .dg+.row,.tl .dg+.rr .row{padding-top:10px}
-.tl .row .mini{grid-column:2/4;grid-row:2;margin-top:6px}
+.tl .row{min-height:38px;align-items:center;border-bottom:0}
+.tl .row .c{color:var(--mut);overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.tl .row .t{grid-column:2}
+.tl .row .amt{grid-row:1;grid-column:3}
+.tl .row .mini{grid-column:2/4;grid-row:2;margin:2px 0 3px;height:4px}
 .tl .rr{border-bottom:0;gap:8px}
-.dg .gt{font-size:17px;line-height:1.2}
 .dg .my.num{font-size:13px;text-align:right}
 .dg .wd.n{background:var(--mist);color:var(--gd)}
 .sumline{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:14px;color:var(--mut);margin:4px 0 14px}
@@ -214,16 +209,19 @@ nav.tabs .in{scrollbar-width:none}nav.tabs .in::-webkit-scrollbar{display:none}
 #v-transaksi .tools{margin:4px 0 8px}#v-transaksi .tools>*{height:42px}#txFil select{flex:1 1 130px}
 #txSum{margin:0 0 2px}#txSum .tsum{padding:5px 0 6px}#txSum .tsum span{font-size:12px;line-height:1.3}#txSum .tsum b{font-size:15px;line-height:1.3;display:block}.tsum b.out{color:var(--red)}
 #txNote{margin:14px 0 0}
-.cx .dg{padding:4px 2px;gap:6px}.cx .dg .dn{font-size:20px}.cx .dg .wd{font-size:11px;padding:1px 5px}.cx .dg .my{font-size:12px}
-.cx .dg .di,.cx .dg .do{font-size:13px}.cx .dg .do{min-width:6.6em;color:var(--red)}
-.cx .dgap{height:7px}
+.tl .dg{padding:4px 2px;gap:6px}.tl .dg .dn{font-size:20px}.tl .dg .wd{font-size:11px;padding:1px 5px}.tl .dg .my{font-size:12px}
+.tl .dg .di,.tl .dg .do{font-size:13px}.tl .dg .do{min-width:6.6em;color:var(--red)}
+.tl .dgap{height:7px}
+.tl .dg .gt{font-size:14px;line-height:1.3;padding:3px 0}
+.tl .rr{gap:8px}.tl .rr .row{grid-template-columns:42px minmax(0,1fr) auto}.rr .go{min-height:34px;padding:0 12px;border-radius:8px;font-size:13px}
+.t small .w{color:var(--red)}
 @media(max-width:1099px){.appbar{padding-top:2px}.appbar h1{font-size:17px}nav.tabs a{font-size:14px;padding:10px 9px}button.fab{height:48px;padding:0 18px;font-size:15px}main{padding-top:16px}}
-.cx.tl .row,.cx.tl .dg+.row{padding:4px 2px;gap:0 10px;grid-template-columns:minmax(0,clamp(76px,20vw,150px)) minmax(0,1fr) auto}
-.cx.tl .row .c{font-size:11.5px;line-height:1.25}
-.cx.tl .row .t{display:block;font-size:14px;line-height:1.35;font-weight:500}.cx .t .n,.cx .t small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.cx .t small{font-size:12px;font-weight:400;color:var(--mut)}
-.cx.tl .row .amt{font-size:14px}.cx .amt.out{color:var(--red)}.cx .amt.lo{color:var(--ink)}
-.cx.tl .row.fee{min-height:30px;padding:0 2px 5px}.cx.tl .row.fee .t{font-size:13px;font-weight:400}.cx.tl .row.fee .amt{font-size:13px;color:var(--mut)}
+.tl .row{padding:4px 2px;gap:0 10px;grid-template-columns:minmax(0,clamp(76px,20vw,150px)) minmax(0,1fr) auto}
+.tl .row .c{font-size:11.5px;line-height:1.25}
+.tl .row .t{display:block;font-size:14px;line-height:1.35;font-weight:500}.tl .t .n,.tl .t small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tl .t small{font-size:12px;font-weight:400;color:var(--mut)}
+.tl .row .amt{font-size:14px}.tl .amt.out{color:var(--red)}.tl .amt.lo{color:var(--ink)}
+.tl .row.fee{min-height:30px;padding:0 2px 5px}.tl .row.fee .t{font-size:13px;font-weight:400}.tl .row.fee .amt{font-size:13px;color:var(--mut)}
 </style>
 <section id="v-transaksi" hidden>
   <div class="monthbar txbar"><button class="ib mprev" aria-label="Bulan sebelumnya">‹</button><b class="mshort"></b><button class="ib mnext" aria-label="Bulan berikutnya">›</button><span class="sp"></span>
@@ -234,12 +232,12 @@ nav.tabs .in{scrollbar-width:none}nav.tabs .in::-webkit-scrollbar{display:none}
   <div class="tools" id="txFil" hidden>
     <select id="fType" aria-label="Jenis"><option value="">Semua jenis</option><option value="in">Pemasukan</option><option value="out">Pengeluaran</option><option value="tf">Transfer</option></select>
     <select id="fAcc" aria-label="Akun"></select>
-    <button class="ib" id="copyCsv" style="width:auto;padding:0 14px;font-size:15px">Salin CSV</button>
+    <button class="ib" id="copyCsv" data-tb>Salin CSV</button>
   </div>
   <div class="favbar" hidden></div>
   <div id="txSum"></div>
   <div id="calView" hidden></div>
-  <div class="list tl cx" id="txList"></div>
+  <div class="list tl" id="txList"></div>
   <div class="tnote" id="txNote"></div>
 </section>
 
@@ -257,16 +255,14 @@ nav.tabs .in{scrollbar-width:none}nav.tabs .in::-webkit-scrollbar{display:none}
   <div class="monthbar"><button class="ib mprev" aria-label="Bulan sebelumnya">‹</button><b class="mlabel"></b><button class="ib mnext" aria-label="Bulan berikutnya">›</button></div>
   <div class="sumline" id="rtSum"></div>
   <div class="prog"><i id="rtProg" style="width:0"></i></div>
-  <div class="tools"><button class="ib" id="addRt" style="width:auto;padding:0 14px;font-size:15px">+ Pengeluaran rutin</button><button class="ib" id="rtAll" style="width:auto;padding:0 14px;font-size:15px">Catat semua yang belum</button></div>
+  <div class="tools"><button class="ib" id="addRt" data-tb>+ Pengeluaran rutin</button><button class="ib" id="rtAll" data-tb>Catat semua yang belum</button></div>
   <div class="tl" id="rtList"></div>
 </section>
 
 <style>
-.dsum{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:16px}
-.dsum div{border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--card)}
-.dsum b{display:block;font-family:"Space Grotesk",sans-serif;font-size:clamp(15px,2.6vw,20px)}
-.dsum span{font-size:13px;color:var(--mut)}
-@media(max-width:520px){.dsum{grid-template-columns:repeat(2,minmax(0,1fr))}.dsum div:last-child{grid-column:1/3}}
+.dsum{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));text-align:center;border-block:1px solid var(--line);padding:5px 0 6px;margin-bottom:10px}
+.dsum>div,.dsum>a{display:flex;flex-direction:column}.dsum span{order:-1;font-size:12px;line-height:1.3;color:var(--mut)}
+.dsum b{font-family:"Space Grotesk",sans-serif;font-size:15px;line-height:1.3}.dsum small{font-size:11px;color:var(--mut)}.dsum .tnote{grid-column:1/-1;margin:3px 0 0}
 .seg.seg3{grid-template-columns:repeat(3,minmax(0,1fr));max-width:420px}
 .row .mini{grid-column:1;height:5px;background:var(--mist);border-radius:4px;overflow:hidden;margin-top:6px}.row .mini i{display:block;height:100%;background:var(--g)}
 .pays{border:1px solid var(--line);border-radius:12px;margin-bottom:12px}
@@ -276,9 +272,9 @@ nav.tabs .in{scrollbar-width:none}nav.tabs .in::-webkit-scrollbar{display:none}
 <section id="v-utang" hidden>
   <div class="dsum" id="loSum"></div>
   <div class="seg seg3" id="loF"><button type="button" data-lf="" aria-pressed="true">Semua</button><button type="button" data-lf="piutang" aria-pressed="false">Piutang</button><button type="button" data-lf="utang" aria-pressed="false">Utang</button></div>
-  <div class="tools"><button class="ib" id="addLo" style="width:auto;padding:0 14px;font-size:15px">+ Catat pinjaman</button></div>
+  <div class="tools"><button class="ib" id="addLo" data-tb>+ Catat pinjaman</button></div>
   <div class="list tl" id="loList"></div>
-  <details style="margin-top:20px"><summary style="cursor:pointer;min-height:44px;padding:10px 0">Sudah lunas atau diikhlaskan</summary><div class="list tl" id="loDone"></div></details>
+  <details style="margin-top:10px"><summary class="sm">Sudah lunas atau diikhlaskan</summary><div class="list tl" id="loDone"></div></details>
 </section>
 
 <style>
@@ -294,7 +290,7 @@ nav.tabs .in{scrollbar-width:none}nav.tabs .in::-webkit-scrollbar{display:none}
   <div class="monthbar"><button class="ib mprev" aria-label="Bulan sebelumnya">‹</button><b class="mlabel"></b><button class="ib mnext" aria-label="Bulan berikutnya">›</button></div>
   <div class="num nwbig" id="ktVal"></div><div class="note" id="ktSub" style="margin:2px 0 0"></div>
   <div id="ktChart"></div>
-  <div class="list tl cx" id="ktList"></div>
+  <div class="list tl" id="ktList"></div>
 </section>
 
 <style>
@@ -304,7 +300,6 @@ nav.tabs .in{scrollbar-width:none}nav.tabs .in::-webkit-scrollbar{display:none}
 #nwChart svg{display:block;width:100%;height:auto;touch-action:pan-y;cursor:crosshair}
 #nwChart text{font:12px Inter,system-ui,sans-serif;fill:var(--mut);font-variant-numeric:tabular-nums}
 .nwk{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:14px 0 4px}
-@media(max-width:560px){.nwk{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .nwk button{border:1px solid var(--line);border-radius:12px;padding:8px 12px;background:none;text-align:left;cursor:pointer;min-height:44px}
 .nwk button[aria-pressed=true]{border-color:var(--g);background:var(--mist)}
 .nwk span,.nwk small{display:block;font-size:12px;color:var(--mut)}
@@ -317,27 +312,27 @@ nav.tabs .in{scrollbar-width:none}nav.tabs .in::-webkit-scrollbar{display:none}
     <div class="seg nwr noprint" role="group" aria-label="Rentang waktu"><button type="button" data-nwr="12">1 tahun</button><button type="button" data-nwr="36">3 tahun</button><button type="button" data-nwr="0">Semua</button></div>
     <div class="num nwbig" id="nwVal"></div><div class="nwsub" id="nwSub" aria-live="polite"></div>
     <div id="nwChart"></div><div class="nwkey" id="nwKey" hidden><span><svg width="22" height="6" aria-hidden="true"><path d="M1 3h20" stroke="var(--g)" stroke-width="2"/></svg>Nilai tercatat</span><span><svg width="22" height="6" aria-hidden="true"><path d="M1 3h20" stroke="var(--g)" stroke-width="2" stroke-dasharray="4 4"/></svg>Perkiraan, memakai harga beli</span></div>
-    <div class="nwk" id="nwTiles"></div>
-    <details><summary style="cursor:pointer;min-height:44px;padding:10px 0">Lihat tabel per bulan</summary><div class="scroll"><table class="rtab" id="nwTab"></table></div></details>
-    <div id="nwNote"></div>
+    <div class="nwk" id="nwTiles"></div><div class="tnote" id="nwCap"></div>
+    <details><summary class="sm">Lihat tabel per bulan</summary><div class="scroll"><table class="rtab" id="nwTab"></table></div></details>
+    <details><summary class="sm">Cara menghitungnya</summary><div id="nwNote"></div></details>
   </div>
   <div class="monthbar"><button class="ib" id="yPrev" aria-label="Tahun sebelumnya">‹</button><b id="yLabel"></b><button class="ib" id="yNext" aria-label="Tahun berikutnya">›</button></div>
   <div class="dsum" id="lpSum"></div>
-  <div class="panel" style="margin-bottom:20px"><h3>Pemasukan dan pengeluaran per bulan</h3><div class="legend"><span><i style="background:var(--g)"></i>Pemasukan</span><span><i style="background:var(--red)"></i>Pengeluaran</span></div><div id="lpBars"></div></div>
-  <div class="panel" style="margin-bottom:20px"><h3>Tabel bulanan <small style="font-weight:400;color:var(--mut);font-size:13px">(Rp)</small></h3><div class="scroll"><table class="rtab" id="lpTab"></table></div></div>
+  <div class="panel" style="margin-bottom:10px"><h3>Pemasukan dan pengeluaran per bulan</h3><div class="legend"><span><i style="background:var(--g)"></i>Pemasukan</span><span><i style="background:var(--red)"></i>Pengeluaran</span></div><div id="lpBars"></div></div>
+  <div class="panel" style="margin-bottom:10px"><h3>Tabel bulanan <small style="font-weight:400;color:var(--mut);font-size:13px">(Rp)</small></h3><div class="scroll"><table class="rtab" id="lpTab"></table></div></div>
   <div class="grid2">
     <div class="panel"><h3>Kategori pengeluaran terbesar</h3><div id="lpCat"></div></div>
     <div class="panel"><h3 id="lpChgT">Dibanding tahun lalu</h3><div id="lpChg"></div></div>
   </div>
-  <div class="tools noprint" style="margin-top:20px"><button class="ib" id="lpXls" style="width:auto;padding:0 14px;font-size:15px">Unduh Excel (.csv)</button><button class="ib" id="lpCopy" style="width:auto;padding:0 14px;font-size:15px">Salin tabel</button><button class="ib" id="lpPdf" style="width:auto;padding:0 14px;font-size:15px">Cetak / simpan PDF</button></div>
+  <div class="tools noprint" style="margin-top:10px"><button class="ib" id="lpXls" data-tb>Unduh Excel (.csv)</button><button class="ib" id="lpCopy" data-tb>Salin tabel</button><button class="ib" id="lpPdf" data-tb>Cetak / simpan PDF</button></div>
   <p class="note">Transfer, utang piutang, dan penyesuaian saldo tidak dihitung sebagai pemasukan atau pengeluaran.</p>
 </section>
 
 <section id="v-aset" hidden>
-  <div class="wealth"><a class="go2" href="#laporan"><b class="num" id="hNet">Rp 0</b><span>Kekayaan bersih ›</span></a><div><b class="num" id="hAset">Rp 0</b><span>Nilai aset</span></div></div>
-  <div class="panel" id="accPanel" style="margin-bottom:20px"></div>
+  <div class="dsum wealth"><a class="go2" href="#laporan"><b class="num" id="hNet">0</b><span>Kekayaan bersih ›</span></a><div><b class="num" id="hAset">0</b><span>Nilai aset</span></div></div>
+  <div id="accPanel" style="margin-bottom:10px"></div>
   <div class="sumline" id="asSum"></div>
-  <div class="tools"><button class="ib" id="addAsset" style="width:auto;padding:0 14px;font-size:15px">+ Aset tanpa transaksi</button><button class="ib" id="crAsset" style="width:auto;padding:0 14px;font-size:15px">+ Beli dengan cicilan</button><button class="ib" id="impAsset" style="width:auto;padding:0 14px;font-size:15px">Impor dari tabel</button><button class="ib" id="goldGo" style="width:auto;padding:0 14px;font-size:15px">Harga emas</button></div>
+  <div class="tools"><button class="ib" id="addAsset" data-tb>+ Aset tanpa transaksi</button><button class="ib" id="crAsset" data-tb>+ Beli dengan cicilan</button><button class="ib" id="impAsset" data-tb>Impor dari tabel</button><button class="ib" id="goldGo" data-tb>Harga emas</button></div>
   <div id="asCats"></div>
   <div class="list tl" id="asList"></div>
 </section>
@@ -345,9 +340,9 @@ nav.tabs .in{scrollbar-width:none}nav.tabs .in::-webkit-scrollbar{display:none}
 <section id="v-rencana" hidden>
   <div class="sumline" id="plSum"></div>
   <div class="dsum" id="plAl"></div>
-  <div class="tools"><button class="ib" id="addPlan" style="width:auto;padding:0 14px;font-size:15px">+ Rencana pengeluaran</button><button class="ib" id="plAuto" style="width:auto;padding:0 14px;font-size:15px">Alokasikan otomatis</button></div>
+  <div class="tools"><button class="ib" id="addPlan" data-tb>+ Rencana pengeluaran</button><button class="ib" id="plAuto" data-tb>Alokasikan otomatis</button></div>
   <div class="list tl" id="plList"></div>
-  <details style="margin-top:20px"><summary style="cursor:pointer;min-height:44px;padding:10px 0">Rencana yang sudah terlaksana</summary><div class="list tl" id="plDone"></div></details>
+  <details style="margin-top:10px"><summary class="sm">Rencana yang sudah terlaksana</summary><div class="list tl" id="plDone"></div></details>
 </section>
 </main>
 
@@ -416,6 +411,47 @@ nav.tabs .brand,nav.tabs .side-foot{display:none}
   body.pop .toast{left:calc(232px + (100vw - 672px)/2)}
 }
 @keyframes side{from{transform:translateX(24px);opacity:.5}}
+</style>
+<style>
+/* ukuran padat untuk semua tab dan formulir (jendela isian tetap 16px di iPhone supaya layar tidak membesar sendiri) */
+body{font-size:14px;line-height:1.45}
+h2{font-size:15px;margin:14px 0 4px}
+.panel{padding:12px;border-radius:12px}.panel h3{font-size:14px;margin:0 0 8px}.panel h3 a{font-size:13px!important}
+.grid2{gap:10px}.note{font-size:12px;margin:8px 0}.empty{font-size:13px;padding:10px 2px}
+.monthbar:not(.txbar){gap:0;margin:-12px 0 2px}.monthbar:not(.txbar) b{font-size:17px;min-width:0;padding:0 2px;white-space:nowrap}
+.monthbar .ib{border:0;background:none;font-size:22px}.monthbar .ib:first-child{margin-left:-14px}
+#v-laporan .monthbar{margin-top:6px}#v-kategori .monthbar{margin-top:-6px}
+.inout{font-size:13px;margin:0 0 10px}
+.favbar{gap:6px;padding:0 0 8px;margin:0;scrollbar-width:none}.fchip{min-height:40px;padding:3px 12px;border-radius:10px;line-height:1.3}.fchip b{font-size:13px}.fchip span{font-size:11px}
+.sumline{font-size:12.5px;gap:2px 14px;margin:2px 0 8px}.tag{font-size:11px;padding:0 6px}
+.prog{height:5px;margin:4px 0 8px}
+.tools{gap:6px;margin-bottom:8px}.tools input,.tools select{height:38px;font-size:14px}
+[data-tb]{width:auto!important;height:36px!important;padding:0 12px;font-size:13px!important;font-weight:500}
+.sm{cursor:pointer;min-height:38px;padding:9px 0;font-size:13px}
+.rtmini{flex-wrap:nowrap;gap:12px;padding:4px 12px;margin-bottom:8px;font-size:13px}.rtmini a{padding:8px 0;flex:none}
+.inb{padding:8px 12px;margin-bottom:10px;font-size:13px}
+.bud{padding:4px 0;font-size:13px;gap:1px 10px}.bud .tr{height:5px}.bud small{font-size:11px}
+.bar{font-size:12.5px;margin:4px 0;gap:8px}.bar .tr{height:7px}.mrow{font-size:12px;margin:5px 0}.mrow .two{gap:2px}.mrow .two i{height:6px}.legend{font-size:12px}
+.pie{grid-template-columns:130px minmax(0,1fr);gap:12px;align-items:start}.pie .dn{width:130px}.pie .ctr{font-size:11px}.pie .ctr b{font-size:12px}
+@media(max-width:420px){.pie{grid-template-columns:minmax(0,1fr);gap:4px}}
+table.rtab,.rtab thead th{font-size:12.5px}.rtab th,.rtab td{padding:5px 6px}@media(max-width:600px){.rtab th,.rtab td{padding:5px 3px;font-size:12px}}
+.seg{margin-bottom:8px;border-radius:10px}.seg button,.seg.nwr button{min-height:36px;font-size:13px;padding:0 4px}
+.nwbig{font-size:21px}.nwsub{font-size:12px;min-height:1.5em;margin:0 0 4px}.nwkey{font-size:11px;gap:4px 14px;margin-top:2px}
+.nwk{gap:6px;margin:8px 0 2px}.nwk button{padding:5px 8px;border-radius:9px;line-height:1.35}.nwk b{font-size:13.5px}.nwk span,.nwk small{font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kath{margin:-8px 0 0}.kath h2{font-size:18px}.tl.acc .row{grid-template-columns:minmax(0,clamp(84px,20vw,150px)) minmax(0,1fr) auto}
+@media(max-width:420px){.nwk button{padding:5px 6px}.nwk b{font-size:12.5px;letter-spacing:-.01em}}
+#ktChart{margin:4px 0 8px}#accPanel{margin-bottom:14px!important}
+#accMng{color:var(--gd);font-size:12.5px;font-weight:600;padding:7px 8px;margin:-4px 0}.tl.acc .dg .do{color:var(--ink);font-size:14px}
+.tl .dg .do{white-space:nowrap}#rtList .dg .do,#plList .dg .do,#asList .dg .do{color:var(--ink)}
+.sheet{padding:14px 16px 20px}.sheet h3{font-size:17px;margin-bottom:10px}body.pg .sheet h3{font-size:20px;margin-bottom:10px}
+.f{gap:3px;margin-bottom:9px}.f label{font-size:12.5px}.f2{gap:8px}
+.f input,.f select,.f textarea,.ck input,.budin input{min-height:40px;font-size:14px;padding:6px 10px}
+@supports (-webkit-touch-callout:none){.f input,.f select,.f textarea,.ck input,.budin input,.tools input,.tools select{font-size:16px}}
+.chk{min-height:36px;font-size:13.5px;gap:8px}.chk input{width:19px;height:19px}
+.box{padding:10px 12px;margin-bottom:10px;border-radius:10px}.btn{min-height:40px;padding:0 14px;font-size:13.5px;border-radius:10px}
+.sheet .box{margin-top:10px!important;margin-bottom:10px!important}.sheet .box .note{margin:2px 0 8px!important}
+.ck .ib{width:36px;height:40px;font-size:16px}.pay{font-size:13px;padding:2px 4px 2px 10px}.pay .ib{height:38px;width:38px}
+.aci{min-height:38px;padding:5px 10px;font-size:13px}.toast{font-size:13.5px;padding:7px 14px}
 </style>
 <button class="fab" id="fab">+ Catat</button>
 <div class="ov" id="ov" hidden><form class="sheet" id="sheet" autocomplete="off"></form></div>
@@ -509,7 +545,7 @@ function shiftM(m,n){let[y,mm]=m.split("-").map(Number);mm+=n;while(mm<1){mm+=12
 function render(){
   const T=totals();
   $("#hIn").textContent=rp(T.mi);$("#hOut").textContent=rp(T.mo);
-  $("#hAset").textContent=rp(T.aset);$("#hNet").textContent=rp(T.net);
+  $("#hAset").textContent=nr(T.aset);$("#hNet").textContent=nr(T.net);
   $$(".mlabel").forEach(e=>e.textContent=mLabel(month));$(".mshort").textContent=nwMl(month);setTimeout(markSel);
   rFav();rAcc(T);rBud();rLap();rNw();nwSave();rKat();rRingkasan(T);rTx();rRt();rLo(T);rAset();rPlan(T);
 }
@@ -531,8 +567,8 @@ function pie(sel,ty){
   let acc=0;const gap=rows.length>1?.6:0;
   const segs=rows.map((r,i)=>{const p=r.v/tot*100,len=Math.max(p-gap,.3),o=-acc;acc+=p;
     return`<circle data-i="${i}" cx="21" cy="21" r="15.915" fill="none" stroke="${r.col}" stroke-width="7" stroke-dasharray="${len} ${100-len}" stroke-dashoffset="${o}"><title>${esc(r.c)}: ${rp(r.v)} (${(p).toFixed(1).replace(".",",")}%)</title></circle>`}).join("");
-  el.innerHTML=`<div class="pie"><div class="dn"><svg viewBox="0 0 42 42" role="img" aria-label="Diagram ${ty==="out"?"pengeluaran":"pemasukan"} ${mLabel(month)}">${segs}</svg><div class="ctr">Total<b>${rp(tot)}</b></div></div>
-  <div>${every.map(r=>{const p=r.v/tot*100;return`<button type="button" class="lg" data-i="${r.i}" data-cat="${esc(r.c)}"><i style="background:${r.col}"></i><span>${esc(r.c)}</span><span class="num">${p<1?"<1":Math.round(p)}%</span><small>${rp(r.v)}</small><span class="go" aria-hidden="true">›</span></button>`}).join("")}</div></div>`;
+  el.innerHTML=`<div class="pie"><div class="dn"><svg viewBox="0 0 42 42" role="img" aria-label="Diagram ${ty==="out"?"pengeluaran":"pemasukan"} ${mLabel(month)}">${segs}</svg><div class="ctr">Total<b>${nr(tot)}</b></div></div>
+  <div>${every.map(r=>{const p=r.v/tot*100;return`<button type="button" class="lg" data-i="${r.i}" data-cat="${esc(r.c)}"><i style="background:${r.col}"></i><span>${esc(r.c)}</span><small class="num">${p<1?"<1":Math.round(p)}%</small><span class="num">${rp(r.v)}</span><span class="go" aria-hidden="true">›</span></button>`}).join("")}</div></div>`;
   const hl=i=>{el.querySelectorAll("[data-i]").forEach(x=>x.classList.toggle("on",x.dataset.i===i))};
   el.querySelectorAll("[data-i]").forEach(x=>{x.addEventListener("pointerenter",()=>hl(x.dataset.i));x.addEventListener("pointerleave",()=>hl(null));x.addEventListener("click",()=>{const r=rows[x.dataset.i],c=x.dataset.cat??(r.rest?null:r.c);c===null?hl(x.dataset.i):openKat(ty,c)})});
 }
@@ -543,9 +579,9 @@ function rRt(){
   $("#rtProg").style.width=(out.length?done.length/out.length*100:0)+"%";$("#rtProg").parentElement.hidden=!out.length;
   $("#rtAll").hidden=!rs.some(r=>!rtPaid(r,m));
   const rtRow=r=>{const tx=rtPaid(r,m),due=dueOf(r,m),late=!tx&&due<td,soon=!tx&&!late&&due<=shiftD(td,3);
-    const tag=tx?`<span class="tag">${fmtD(tx.d).replace(/ \d{4}$/,"")}</span>`:late?`<span class="tag warn">Lewat jatuh tempo</span>`:soon?`<span class="tag warn">Segera</span>`:"";
+    const tag=tx?"dicatat "+fmtD(tx.d).replace(/ \d{4}$/,""):late?["Lewat tempo",true]:soon?["Segera",true]:"";
     const ins=r.loId&&S.get(r.loId)?instInfo(S.get(r.loId)):null;
-    return`<div class="rr"><button type="button" class="row" data-rt="${esc(r.id)}"><span class="c">Tgl ${r.day}</span><span class="t">${esc(r.name)}${r.t==="in"?'<span class="tag">Pemasukan</span>':""}${ins?`<span class="tag">${tx?ins.done:ins.next}/${ins.n}</span>`:""}${tag}</span><span class="amt ${r.t}">${rp(tx&&!r.loId?tx.amt:r.amt)}</span></button>${tx?`<span class="ok">✓</span>`:`<button type="button" class="go" data-rtgo="${esc(r.id)}">Catat</button>`}</div>`};
+    return`<div class="rr"><button type="button" class="row" data-rt="${esc(r.id)}"><span class="c">Tgl ${r.day}</span>${two(r.name,[tag,ins&&"Cicilan "+(tx?ins.done:ins.next)+"/"+ins.n,r.t==="in"&&"Pemasukan"])}<span class="amt ${r.t}">${rp(tx&&!r.loId?tx.amt:r.amt)}</span></button>${tx?`<span class="ok">✓</span>`:`<button type="button" class="go" data-rtgo="${esc(r.id)}">Catat</button>`}</div>`};
   const unp=rs.filter(r=>!rtPaid(r,m)),pd=rs.filter(r=>rtPaid(r,m));
   $("#rtList").innerHTML=rs.length?grp([{head:gh("Belum dicatat",unp.length,"",rp(unp.filter(r=>r.t==="out").reduce((s,r)=>s+r.amt,0))),rows:unp.map(rtRow)},{head:gh("Sudah dicatat",pd.length,"",rp(paid)),rows:pd.map(rtRow)}]):`<p class="empty">${all("rt").length?"Tidak ada pengeluaran rutin di bulan ini.":"Belum ada pengeluaran rutin. Tambahkan tagihan bulanan seperti listrik, air, internet, cicilan, atau iuran, lalu tandai setiap bulan saat dibayar."}</p>`;
   const cm=td.slice(0,7),ro=rtFor(cm).filter(r=>r.t==="out"),un=ro.filter(r=>!rtPaid(r,cm)),mini=$("#rtMini");
@@ -554,11 +590,11 @@ function rRt(){
 function shiftD(d,n){const x=new Date(d+"T00:00:00");x.setDate(x.getDate()+n);return x.getFullYear()+"-"+String(x.getMonth()+1).padStart(2,"0")+"-"+String(x.getDate()).padStart(2,"0")}
 let loFilter="";
 function loRow(l){const left=loLeft(l),paid=loPaid(l),td=today(),pi=l.dir==="piutang";
-  const late=left>0&&l.due&&l.due<td,tag=l.status==="forgiven"?`<span class="tag warn">${pi?"Diikhlaskan":"Dibebaskan"}</span>`:!left?'<span class="tag">Lunas</span>':late?'<span class="tag warn">Lewat janji</span>':"";
-  return`<button type="button" class="row" data-lo="${esc(l.id)}"><span class="c">${fmtS(l.d)}${l.due?"<br>janji "+fmtS(l.due):""}</span><span class="t">${esc(l.who)}${l.inst?`<span class="tag">${loPays(l).length}/${l.inst.n}</span>`:""}${tag}</span><span class="amt ${pi?"in":"out"}">${rp(left||l.amt)}</span>${left&&paid?`<span class="mini"><i style="width:${paid/l.amt*100}%"></i></span>`:""}</button>`}
+  const late=left>0&&l.due&&l.due<td,tag=l.status==="forgiven"?(pi?"Diikhlaskan":"Dibebaskan"):!left?"Lunas":late?["Lewat janji",true]:"";
+  return`<button type="button" class="row" data-lo="${esc(l.id)}"><span class="c">${fmtS(l.d)}${l.due?"<br>janji "+fmtS(l.due):""}</span>${two(l.who,[l.inst&&"Cicilan "+loPays(l).length+"/"+l.inst.n,tag,left&&paid?"kembali "+Math.round(paid/l.amt*100)+"%":""])}<span class="amt ${pi?"in":"out"}">${rp(left||l.amt)}</span>${left&&paid?`<span class="mini"><i style="width:${paid/l.amt*100}%"></i></span>`:""}</button>`}
 function rLo(T){
   const lo=all("lo"),open=lo.filter(l=>loLeft(l)>0),np=open.filter(l=>l.dir==="piutang"),nu=open.filter(l=>l.dir==="utang");
-  $("#loSum").innerHTML=`<div><b class="num" style="color:var(--gd)">${rp(T.recv)}</b><span>Piutang belum kembali · ${new Set(np.map(l=>l.who.toLowerCase())).size} orang</span></div><div><b class="num" style="color:var(--red)">${rp(T.owe)}</b><span>Utang belum dibayar · ${new Set(nu.map(l=>l.who.toLowerCase())).size} orang</span></div><div><b class="num">${rp(T.recv-T.owe)}</b><span>Selisih (dihitung dalam kekayaan bersih)</span></div>`;
+  $("#loSum").innerHTML=`<div><b class="num" style="color:var(--gd)">${nr(T.recv)}</b><span>Piutang · ${new Set(np.map(l=>l.who.toLowerCase())).size} orang</span></div><div><b class="num" style="color:var(--red)">${nr(T.owe)}</b><span>Utang · ${new Set(nu.map(l=>l.who.toLowerCase())).size} orang</span></div><div><b class="num">${nr(T.recv-T.owe)}</b><span>Selisih</span></div>`;
   $$("[data-lf]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.lf===loFilter));
   const f=l=>!loFilter||l.dir===loFilter,td=today();
   const act=open.filter(f).sort((a,b)=>((b.due&&b.due<td)-(a.due&&a.due<td))||(a.due||"9").localeCompare(b.due||"9")||b.d.localeCompare(a.d));
@@ -570,11 +606,13 @@ function rLo(T){
   let m=$("#loMini");if(!m){m=document.createElement("div");m.id="loMini";m.className="panel rtmini";$("#rtMini").after(m)}
   m.hidden=!open.length;if(open.length)m.innerHTML=`<span>Piutang <b class="num">${rp(T.recv)}</b> · Utang <b class="num">${rp(T.owe)}</b>${lateP.length?` <span class="tag warn">${lateP.length} piutang lewat janji</span>`:""}</span><a href="#utang">Lihat</a>`;
 }
+// isi kolom tengah: nama, lalu keterangan kecil ([teks] atau [teks,true] untuk peringatan)
+const two=(name,subs)=>{const L=subs.filter(Boolean);return`<span class="t"><span class="n">${esc(name)}</span>${L.length?`<small>${L.map(x=>Array.isArray(x)?`<span class="w">${esc(x[0])}</span>`:esc(x)).join(" · ")}</small>`:""}</span>`};
 const fmtS=d=>{if(!d)return"";const[y,m,dd]=d.split("-");return +dd+" "+BLN[+m-1]+" "+y.slice(2)};
 const gh=(title,n,r1,r2,c1="di",c2="do")=>`<div class="dg"><b class="dn gt">${title}</b>${n?`<span class="wd n">${n}</span>`:"<span></span>"}<span></span><span class="num ${c1}">${r1||""}</span><span class="num ${c2}">${r2||""}</span></div>`;
 const grp=(parts)=>parts.filter(x=>x.rows.length).map((x,i)=>(i?'<div class="dgap"></div>':"")+x.head+x.rows.join("")).join("");
 function rAcc(T){const L=accs(true).filter(a=>!a.archived||accBal(a.id)),el=$("#accPanel");
-  el.innerHTML=`<h3 style="display:flex;justify-content:space-between;gap:10px;align-items:baseline">Saldo per akun<a href="#" id="accMng" style="font-size:14px;color:var(--gd)">Kelola</a></h3><div class="num nwbig">${rp(T.saldo)}</div><div class="note" style="margin:0 0 8px">Total saldo kas${T.alloc?` · teralokasi ${rp(T.alloc)} · bebas ${rp(T.free)}`:""}</div><div class="tl">${L.map(a=>{const b=accBal(a.id);return`<button type="button" class="row" data-acf="${esc(a.id)}"><span class="c">${esc(ACC_T[a.type]||"Lainnya")}</span><span class="t">${esc(a.name)}</span><span class="amt${b<0?" neg":""}">${rp(b)}</span></button>`}).join("")}</div>`;
+  el.innerHTML=`<div class="tl acc"><div class="dg"><b class="dn gt">Saldo per akun</b><span class="wd n">${L.length}</span><a href="#" id="accMng">Kelola</a><span></span><span class="num do" id="accTot">${rp(T.saldo)}</span></div>${T.alloc?`<p class="note" style="margin:4px 2px">Teralokasi ${rp(T.alloc)} · bebas ${rp(T.free)}</p>`:""}${L.map(a=>{const b=accBal(a.id);return`<button type="button" class="row" data-acf="${esc(a.id)}"><span class="c">${esc(ACC_T[a.type]||"Lainnya")}</span><span class="t">${esc(a.name)}</span><span class="amt${b<0?" neg":""}">${rp(b)}</span></button>`}).join("")}</div>`;
   $("#accMng").onclick=e=>{e.preventDefault();accList()};
   el.querySelectorAll("[data-acf]").forEach(b=>b.onclick=()=>{$("#fAcc").innerHTML=`<option value="${esc(b.dataset.acf)}"></option>`;$("#fAcc").value=b.dataset.acf;rTx();location.hash="transaksi";scrollTo(0,0)})}
 function rBud(){const B=bud(),cats=Object.keys(B).filter(c=>B[c]>0),el=$("#budPanel");el.hidden=!cats.length;if(!cats.length)return;
@@ -594,7 +632,7 @@ function rLap(){if(!$("#lpSum"))return;const y=year,D=lapData(y),cm=today().slic
   $("#yLabel").textContent="Tahun "+y;
   const I=D.M.reduce((s,x)=>s+x.i,0),O=D.M.reduce((s,x)=>s+x.o,0),act=D.M.filter(x=>x.i||x.o),n=Math.max(1,act.length);
   const big=D.M.reduce((a,b)=>b.o>a.o?b:a,D.M[0]);
-  $("#lpSum").innerHTML=`<div><b class="num" style="color:var(--gd)">${rp(I)}</b><span>Pemasukan setahun · rata-rata ${rp(I/n)}/bulan</span></div><div><b class="num">${rp(O)}</b><span>Pengeluaran setahun · rata-rata ${rp(O/n)}/bulan</span></div><div><b class="num"${I-O<0?' style="color:var(--red)"':""}>${rp(I-O)}</b><span>Selisih${I?" · "+Math.round((I-O)/I*100)+"% dari pemasukan":""}${big.o?" · pengeluaran terbesar "+BULAN[+big.m.slice(5)-1]:""}</span></div>`;
+  $("#lpSum").innerHTML=`<div><b class="num" style="color:var(--gd)">${nr(I)}</b><span>Pemasukan</span><small>${nr(I/n)}/bulan</small></div><div><b class="num">${nr(O)}</b><span>Pengeluaran</span><small>${nr(O/n)}/bulan</small></div><div><b class="num"${I-O<0?' style="color:var(--red)"':""}>${nr(I-O)}</b><span>Selisih</span>${I?`<small>${nr(Math.round((I-O)/I*100))}% pemasukan</small>`:""}</div>${big.o?`<p class="tnote">Pengeluaran terbesar di bulan ${BULAN[+big.m.slice(5)-1]}</p>`:""}`;
   const mx=Math.max(1,...D.M.map(x=>Math.max(x.i,x.o)));
   $("#lpBars").innerHTML=D.M.map(x=>`<div class="mrow" title="${mLabel(x.m)}: masuk ${rp(x.i)}, keluar ${rp(x.o)}"><span>${BLN[+x.m.slice(5)-1]}</span><span class="two"><i style="width:${Math.max(x.i/mx*100,x.i?1:0)}%"></i><i class="o" style="width:${Math.max(x.o/mx*100,x.o?1:0)}%"></i></span></div>`).join("");
   $("#lpTab").innerHTML=`<thead><tr><th>Bulan</th><th>Masuk</th><th>Keluar</th><th>Selisih</th></tr></thead><tbody>${D.M.map(x=>`<tr><td>${BLN[+x.m.slice(5)-1]}</td><td>${x.i?nr(x.i):"–"}</td><td>${x.o?nr(x.o):"–"}</td><td${x.i-x.o<0?' style="color:var(--red)"':""}>${x.i||x.o?nr(x.i-x.o):"–"}</td></tr>`).join("")}</tbody><tfoot><tr><td>Total</td><td>${nr(I)}</td><td>${nr(O)}</td><td>${nr(I-O)}</td></tr><tr><td>Rata²</td><td>${nr(I/n)}</td><td>${nr(O/n)}</td><td>${nr((I-O)/n)}</td></tr></tfoot>`;
@@ -654,16 +692,17 @@ function nwDraw(){if(!nwCache)return;const k=nwKey,rows=nwRange?nwCache.rows.sli
   $("#nwT").textContent=NW[k]+" per bulan";
   $$("[data-nwr]").forEach(b=>b.setAttribute("aria-pressed",+b.dataset.nwr===nwRange));
   const dl=(k,r,b)=>{const d=r[k]-b[k];if(!d)return"Tetap";return(nwEst(b,k)||nwEst(r,k)?"≈ ":"")+(d>0?"+":"")+rp(d)};
-  $("#nwTiles").innerHTML=Object.keys(NW).map(x=>`<button type="button" data-nwk="${x}" aria-pressed="${x===k}"><span>${NW[x]}</span><b class="num">${rp(last[x])}</b>${n>1?`<small>${dl(x,last,first)} sejak ${nwMl(first.m)}</small>`:""}</button>`).join("");
+  $("#nwTiles").innerHTML=Object.keys(NW).map(x=>`<button type="button" data-nwk="${x}" aria-pressed="${x===k}"><span>${x==="net"?"Bersih":NW[x]}</span><b class="num">${nr(last[x])}</b>${n>1?`<small>${dl(x,last,first).replace("Rp ","")}</small>`:""}</button>`).join("");
+  $("#nwCap").textContent=n>1?"Angka kecil: perubahan sejak "+nwMl(first.m):"";
   $("#nwTab").innerHTML=`<thead><tr><th>Bulan</th><th>Kas</th><th>Emas</th><th>Aset lain</th><th>Piutang</th><th>Utang</th><th>Bersih</th></tr></thead><tbody>${[...rows].reverse().map(r=>`<tr><td>${nwMl(r.m)}</td>${["kas","emas","aset","recv","owe","net"].map(x=>`<td>${nwEst(r,x)?"≈ ":""}${nr(r[x])}</td>`).join("")}</tr>`).join("")}</tbody>`;
   const anyE=rows.some(r=>nwEst(r,"net")),lost=nwCache.lost;$("#nwKey").hidden=n<2||!rows.some(r=>nwEst(r,k));
-  $("#nwNote").innerHTML=`<p class="note">Kas, piutang, dan utang dihitung dari tanggal transaksinya. Saldo awal akun ikut dihitung sejak catatan pertama akun itu.${anyE?" Tanda ≈ berarti perkiraan: nilai emas atau aset bulan itu tidak tersimpan, jadi dipakai harga belinya. Mulai sekarang nilainya disimpan setiap bulan saat aplikasi dibuka.":""}${lost?" "+lost+" aset yang sudah dilepas tidak ikut dihitung karena tanggal pelepasannya tidak tersimpan.":""}</p>`;
+  $("#nwNote").innerHTML=`<p class="note" style="margin:0 0 4px">Kas, piutang, dan utang dihitung dari tanggal transaksinya. Saldo awal akun ikut dihitung sejak catatan pertama akun itu.${anyE?" Tanda ≈ berarti perkiraan: nilai emas atau aset bulan itu tidak tersimpan, jadi dipakai harga belinya. Mulai sekarang nilainya disimpan setiap bulan saat aplikasi dibuka.":""}${lost?" "+lost+" aset yang sudah dilepas tidak ikut dihitung karena tanggal pelepasannya tidak tersimpan.":""}</p>`;
   const show=m=>{const i=Math.max(0,m?rows.findIndex(r=>r.m===m):n-1),r=rows[i];$("#nwVal").textContent=(nwEst(r,k)?"≈ ":"")+rp(r[k]);
     $("#nwSub").textContent=(i===n-1?"Saat ini, ":"Akhir ")+mLabel(r.m)+(i?" · "+(r[k]===rows[i-1][k]?"sama dengan":dl(k,r,rows[i-1])+" dari")+" bulan sebelumnya":"")+(nwEst(r,k)?" · perkiraan dari harga beli":"");return i};
   const box=$("#nwChart"),W=Math.round(box.clientWidth);show(nwSel);
   if(n<2){box.innerHTML='<p class="empty">Grafik muncul setelah ada catatan dari dua bulan berbeda.</p>';return}
   if(!W)return;
-  const vs=rows.map(r=>r[k]),tk=nwTicks(Math.min(...vs),Math.max(...vs)),y0=tk[0],y1=tk[tk.length-1],H=W<520?210:250,pl=Math.max(...tk.map(t=>nwShort(t).length))*7+10,pr=12,pt=12,pb=26;
+  const vs=rows.map(r=>r[k]),tk=nwTicks(Math.min(...vs),Math.max(...vs)),y0=tk[0],y1=tk[tk.length-1],H=W<520?170:220,pl=Math.max(...tk.map(t=>nwShort(t).length))*7+10,pr=12,pt=12,pb=26;
   const X=i=>pl+(W-pl-pr)*i/(n-1),Y=v=>pt+(H-pt-pb)*(1-(v-y0)/(y1-y0)),P=i=>X(i).toFixed(1)+" "+Y(vs[i]).toFixed(1);
   let sol="",das="";for(let i=1;i<n;i++){const e=nwEst(rows[i],k)||nwEst(rows[i-1],k),s="M"+P(i-1)+"L"+P(i);e?das+=s:sol+=s}
   const step=Math.ceil(n/Math.max(2,Math.floor((W-pl)/88)));let xl="";for(let i=n-1;i>=0;i-=step)xl+=`<text x="${Math.min(X(i),W-pr).toFixed(1)}" y="${H-6}" text-anchor="${i===n-1?"end":X(i)<pl+24?"start":"middle"}">${BLN[+rows[i].m.slice(5)-1]} ’${rows[i].m.slice(2,4)}</text>`;
@@ -766,7 +805,7 @@ function rKat(){const K=katOf();if(!K)return;const out=K.t==="out",inK=t=>!t.x&&
   $("#ktList").innerHTML=txDays(list,daySums(list),true)||`<p class="empty">Tidak ada transaksi ${esc(K.c)} di ${mLabel(month)}.</p>`;markSel();
   const box=$("#ktChart"),W=Math.round(box.clientWidth),vs=ms.map(m=>sum[m]);if(!W)return;
   if(!vs.some(x=>x)){box.innerHTML="";return}
-  const tk=nwTicks(0,Math.max(...vs)),y1=tk[tk.length-1],H=190,pt=12,pb=28,pl=Math.max(...tk.map(t=>nwShort(t).length))*7+10,bw=(W-pl)/8,X=i=>pl+bw*(i+.5),Y=n=>pt+(H-pt-pb)*(1-n/y1),col=out?"var(--red)":"var(--g)";
+  const tk=nwTicks(0,Math.max(...vs)),y1=tk[tk.length-1],H=150,pt=12,pb=28,pl=Math.max(...tk.map(t=>nwShort(t).length))*7+10,bw=(W-pl)/8,X=i=>pl+bw*(i+.5),Y=n=>pt+(H-pt-pb)*(1-n/y1),col=out?"var(--red)":"var(--g)";
   box.innerHTML=`<svg viewBox="0 0 ${W} ${H}" role="group" aria-label="${esc(K.c)} per bulan, 8 bulan">${ms.map((m,i)=>`<g data-m="${m}" role="button" tabindex="0" aria-label="${mLabel(m)}: ${rp(vs[i])}"${m===month?' aria-current="true"':""}><rect x="${pl+bw*i}" y="0" width="${bw}" height="${H}" rx="8" fill="${m===month?"var(--mist)":"transparent"}"/><title>${mLabel(m)}: ${rp(vs[i])}</title><text x="${X(i)}" y="${H-9}" text-anchor="middle"${m===month?' class="on"':""}>${BLN[+m.slice(5)-1]}</text></g>`).join("")}<g pointer-events="none">${tk.map(t=>`<path d="M${pl} ${Y(t)}H${W}" stroke="var(--line)"/><text x="${pl-8}" y="${Y(t)+4}" text-anchor="end">${nwShort(t)}</text>`).join("")}<path d="M${vs.map((n,i)=>X(i)+" "+Y(n)).join("L")}" fill="none" stroke="${col}" stroke-width="2" stroke-linejoin="round"/>${vs.map((n,i)=>`<circle cx="${X(i)}" cy="${Y(n)}" r="${ms[i]===month?6:4}" fill="${col}" stroke="var(--bg)" stroke-width="2"/>`).join("")}</g></svg>`}
 // pencarian dan filter disembunyikan di balik ikon; selalu tampil selama masih dipakai
 let txQo=false,txFo=false;
@@ -791,7 +830,7 @@ function rAset(){
   $("#asSum").innerHTML=`<span>${act.length} aset aktif</span>${gr?`<span>Emas <b class="num">${g(gr)}</b>${gpd?" · harga per "+fmtD(gpd):""}</span>`:""}<span>Harga perolehan <b class="num">${rp(cost)}</b></span><span>Nilai kini <b class="num">${rp(val)}</b></span><span>Perubahan <b class="num">${rp(val-cost)}</b></span>`;
   const by={};act.forEach(a=>by[a.cat]=(by[a.cat]||0)+(a.val??a.cost));const mx=Math.max(1,...Object.values(by));
   $("#asCats").innerHTML="";
-  const asRow=a=>{const v=a.val??a.cost,ch=v-a.cost;return`<button type="button" class="row" data-as="${esc(a.id)}"><span class="c">${fmtS(a.d)}${a.qty?"<br>"+g(a.qty):""}</span><span class="t">${esc(a.name)}${ch?`<span class="tag${ch<0?" warn":""}">${ch>0?"+":"−"}${Math.abs(Math.round(ch/a.cost*100))}%</span>`:""}${a.txId?'<span class="tag">Transaksi</span>':""}${crLoan(a)?(()=>{const I=instInfo(crLoan(a));return I.left?`<span class="tag warn">Cicilan ${I.done}/${I.n}</span>`:'<span class="tag">Cicilan lunas</span>'})():""}</span><span class="amt">${rp(v)}</span></button>`};
+  const asRow=a=>{const v=a.val??a.cost,ch=v-a.cost;return`<button type="button" class="row" data-as="${esc(a.id)}"><span class="c">${fmtS(a.d)}${a.qty?"<br>"+g(a.qty):""}</span>${two(a.name,[ch&&a.cost?(ch<0?[`−${Math.abs(Math.round(ch/a.cost*100))}%`,true]:`+${Math.round(ch/a.cost*100)}%`):"",a.txId&&"Transaksi",crLoan(a)&&(I=>I.left?["Cicilan "+I.done+"/"+I.n,true]:"Cicilan lunas")(instInfo(crLoan(a)))])}<span class="amt">${rp(v)}</span></button>`};
   const cats=[...new Set(act.map(a=>a.cat))].sort((x,y)=>(by[y]||0)-(by[x]||0)),sold=as.filter(a=>a.sold);
   $("#asList").innerHTML=as.length?grp([...cats.map(c=>{const L=act.filter(a=>a.cat===c),q=L.reduce((s,a)=>s+(a.qty||0),0);return{head:gh(esc(c),L.length,q?g(q):"",rp(by[c]),"my"),rows:L.map(asRow)}}),{head:gh("Sudah dilepas",sold.length,"",""),rows:sold.map(asRow)}]):`<p class="empty">Belum ada aset. Pengeluaran yang dicentang “jadi aset” akan muncul di sini, atau tambahkan aset yang sudah dimiliki (rumah, kendaraan, emas).</p>`;
 }
@@ -799,15 +838,15 @@ function plansSorted(){return all("pl").filter(p=>!p.done).sort((a,b)=>a.pri-b.p
 const need=p=>Math.max(0,p.amt-(p.alloc||0));
 function cumMap(){const m=new Map();let c=0;plansSorted().forEach(p=>{c+=need(p);m.set(p.id,c)});return m}
 function planRow(p,T,cm){const cum=cm.get(p.id)??need(p),al=p.alloc||0,n=need(p);
-  const st=!n?`<span class="tag">Dana siap</span>`:cum<=Math.max(T.free,0)?`<span class="tag">Terjangkau</span>`:`<span class="tag warn">Kurang ${rp(Math.min(n,cum-Math.max(T.free,0)))}</span>`;
-  return`<button type="button" class="row" data-pl="${esc(p.id)}"><span class="c">${esc(p.cat)}${p.due?"<br>"+fmtS(p.due):""}</span><span class="t">${esc(p.name)}${st}${al&&n?`<span class="tag">${Math.min(100,Math.round(al/p.amt*100))}%</span>`:""}${p.asset?'<span class="tag">Aset</span>':""}</span><span class="amt">${rp(p.amt)}</span>${al?`<span class="mini"><i style="width:${Math.min(100,al/p.amt*100)}%"></i></span>`:""}</button>`;
+  const st=!n?"Dana siap":cum<=Math.max(T.free,0)?"Terjangkau":["Kurang "+rp(Math.min(n,cum-Math.max(T.free,0))),true];
+  return`<button type="button" class="row" data-pl="${esc(p.id)}"><span class="c">${esc(p.cat)}${p.due?"<br>"+fmtS(p.due):""}</span>${two(p.name,[st,al&&n&&"terisi "+Math.min(100,Math.round(al/p.amt*100))+"%",p.asset&&"Aset"])}<span class="amt">${rp(p.amt)}</span>${al?`<span class="mini"><i style="width:${Math.min(100,al/p.amt*100)}%"></i></span>`:""}</button>`;
 }
 function rPlan(T){
   const ps=plansSorted(),cm=cumMap(),c=ps.reduce((s,p)=>s+p.amt,0);
   const hiTot=ps.filter(p=>p.pri==1).reduce((s,p)=>s+p.amt,0);
   const nd=ps.reduce((s,p)=>s+need(p),0);
   $("#plSum").innerHTML=`<span>${ps.length} rencana aktif</span><span>Total <b class="num">${rp(c)}</b></span><span>Prioritas tinggi <b class="num">${rp(hiTot)}</b></span><span>Masih dibutuhkan <b class="num">${rp(nd)}</b></span>`;
-  $("#plAl").innerHTML=`<div><b class="num">${rp(T.saldo)}</b><span>Saldo kas</span></div><div><b class="num" style="color:var(--gd)">${rp(T.alloc)}</b><span>Teralokasi ke rencana</span></div><div><b class="num"${T.free<0?' style="color:var(--red)"':""}>${rp(T.free)}</b><span>Saldo bebas${T.rtLeft?" (sudah dikurangi tagihan rutin "+rp(T.rtLeft)+")":""}</span></div>`;
+  $("#plAl").innerHTML=`<div><b class="num">${nr(T.saldo)}</b><span>Saldo kas</span></div><div><b class="num" style="color:var(--gd)">${nr(T.alloc)}</b><span>Teralokasi</span></div><div><b class="num"${T.free<0?' style="color:var(--red)"':""}>${nr(T.free)}</b><span>Saldo bebas</span></div>${T.rtLeft?`<p class="tnote">Saldo bebas sudah dikurangi tagihan rutin ${rp(T.rtLeft)}</p>`:""}`;
   $("#plAuto").hidden=!(nd>0&&T.free>0);
   $("#plList").innerHTML=ps.length?grp([1,2,3].map(k=>{const L=ps.filter(p=>p.pri==k);return{head:gh("Prioritas "+PRI[k].toLowerCase(),L.length,"",rp(L.reduce((s,p)=>s+p.amt,0))),rows:L.map(p=>planRow(p,T,cm))}})):`<p class="empty">Belum ada rencana. Catat pengeluaran yang ingin dilakukan, beri prioritas, lalu tekan “Laksanakan” saat dibeli.</p>`;
   const dn=all("pl").filter(p=>p.done).sort((a,b)=>(b.doneD||"").localeCompare(a.doneD||""));
@@ -1212,7 +1251,7 @@ function catForm(start){pageNext=document.body.classList.contains("pg")||locatio
   const use={out:{},in:{},as:{}};
   for(const r of S.values()){const k=r.k==="tx"?(r.t==="in"||r.t==="out"?r.t:null):r.k==="pl"?"out":r.k==="as"?"as":null;if(k&&r.cat)use[k][r.cat]=(use[k][r.cat]||0)+1}
   let cur=start||"out";
-  open(`<h3>Pengaturan</h3><p style="font-weight:600;font-size:18px;margin:0 0 10px">Kategori</p>
+  open(`<h3>Pengaturan</h3><p style="font-weight:600;font-size:15px;margin:0 0 8px">Kategori</p>
   <div class="seg" style="grid-template-columns:repeat(3,minmax(0,1fr))">${Object.entries(KIND).map(([k,v])=>`<button type="button" data-ck="${k}">${v}</button>`).join("")}</div>
   <div id="ckList"></div>
   <div class="ck" style="grid-template-columns:minmax(0,1fr) auto;margin-top:10px"><input id="ckNew" placeholder="Nama kategori baru" aria-label="Nama kategori baru"><button type="button" class="btn" id="ckAdd">Tambah</button></div>
@@ -1231,7 +1270,7 @@ function catForm(start){pageNext=document.body.classList.contains("pg")||locatio
   $("#ckReset").onclick=()=>{const D={out:DEF_OUT,in:DEF_IN,as:DEF_AS}[cur];W[cur]=D.map(n=>({o:W[cur].some(x=>x.o===n)?n:null,n}));draw();toast(KIND[cur]+" dikembalikan, tekan Simpan",false)};
   draw();
   const ab=document.createElement("div");ab.className="box";ab.style.marginTop="18px";
-  ab.innerHTML=`<b>Akun</b><p class="note" style="margin:4px 0 10px">${accs(true).map(a=>esc(a.name)+" "+rp(accBal(a.id))).join(" · ")}</p><button type="button" class="btn p" id="accGo">Kelola akun</button>`;
+  ab.innerHTML=`<b>Akun</b><p class="note" style="margin:4px 0 10px">${accs().length} akun aktif · total saldo ${rp(totals().saldo)}</p><button type="button" class="btn p" id="accGo">Kelola akun</button>`;
   $("#sheet h3").after(ab);ab.style.marginTop="0";ab.style.marginBottom="14px";$("#accGo").onclick=accList;
   const gb=document.createElement("div");gb.className="box";gb.style.margin="0 0 22px";const Bn=Object.values(bud()).filter(x=>x>0);
   gb.innerHTML=`<b>Anggaran bulanan</b><p class="note" style="margin:4px 0 10px">${Bn.length?Bn.length+" kategori dibatasi · total "+rp(Bn.reduce((s,x)=>s+x,0))+" per bulan":"Belum diatur"}</p><button type="button" class="btn p" id="budGo">Atur anggaran</button>`;
