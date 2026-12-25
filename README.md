@@ -56,7 +56,7 @@ Akun adalah tempat saldo disimpan, misalnya Tunai, rekening BRI, atau DANA. Akun
 - Setiap pemasukan dan pengeluaran dicatat ke satu akun.
 - **Transfer** memindahkan saldo antarakun dan tidak dihitung sebagai pemasukan atau pengeluaran.
 - Transaksi yang dicatat sebelum fitur akun ada otomatis masuk ke akun **Tunai**.
-- Saldo kas di bagian atas adalah total saldo semua akun. Rinciannya tampil di **Aset → Saldo per akun**, dan daftar transaksi bisa disaring per akun.
+- Saldo kas adalah total saldo semua akun. Total dan rinciannya tampil di **Aset → Saldo per akun**, dan daftar transaksi bisa disaring per akun.
 
 ## Anggaran, harga emas, dan laporan
 
@@ -71,7 +71,7 @@ Di **Ringkasan**, ketuk kategori di diagram atau daftar rincian pengeluaran dan 
 
 ## Grafik kekayaan bersih
 
-Buka tab **Laporan**, atau ketuk **Kekayaan bersih** di bagian hijau. Grafiknya menampilkan 1 tahun, 3 tahun, atau semua bulan. Ketuk Kas, Emas, Aset lain, Piutang, atau Utang untuk melihat grafiknya sendiri-sendiri, dan geser jari di grafik untuk membaca nilai tiap bulan.
+Buka tab **Laporan**, atau ketuk **Kekayaan bersih** di tab **Aset**. Grafiknya menampilkan 1 tahun, 3 tahun, atau semua bulan. Ketuk Kas, Emas, Aset lain, Piutang, atau Utang untuk melihat grafiknya sendiri-sendiri, dan geser jari di grafik untuk membaca nilai tiap bulan.
 
 - **Kas, piutang, dan utang** dihitung ulang dari tanggal transaksinya.
 - **Emas dan aset lain** disimpan nilainya sekali per bulan saat aplikasi dibuka (catatan `nw_YYYY-MM`). Bulan sebelum fitur ini ada tidak punya catatan nilai, jadi dipakai harga beli, digambar putus-putus, dan ditandai **≈**.

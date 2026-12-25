@@ -4,7 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Buku Kas Pribadi</title>
-<meta name="theme-color" content="#00a862">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#07130d" media="(prefers-color-scheme: dark)">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -14,9 +15,9 @@
 <style>
 /* VOICE: tenang, rapi, seperti buku kas yang dipegang setiap hari.
    IDEA: buku kas + kartu inventaris + daftar belanja berprioritas.
-   PICTURE: pita hijau berisi saldo dan kekayaan bersih; daftar kerja di bawahnya.
-   COLOUR and TYPE: putih, tinta #0b0b10, hijau #00a862 sebagai pita; Space Grotesk + Inter.
-   LAYOUT: pita penuh, tab di bawahnya, satu kolom kerja; tombol Catat melayang. */
+   PICTURE: baris judul tipis; diagram dan daftar kerja langsung di bawahnya.
+   COLOUR and TYPE: putih, tinta #0b0b10, hijau #00a862 sebagai aksen; Space Grotesk + Inter.
+   LAYOUT: baris judul, tab di bawahnya, satu kolom kerja; tombol Catat melayang. */
 :root{color-scheme:light dark;--bg:light-dark(#ffffff,#07130d);--ink:light-dark(#0b0b10,#e8f3ec);--mut:light-dark(#5b6168,#9db3a6);--line:light-dark(#e3e7e5,#1d3328);--mist:light-dark(#eafaf2,#0d2219);--g:#00a862;--gd:light-dark(#007a47,#3fd18f);--red:light-dark(#c4362b,#ff8a7a);--card:light-dark(#ffffff,#0b1b13)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
@@ -31,32 +32,28 @@ button,input,select,textarea{font:inherit;color:inherit}
 <body>
 
 <style>
-.hero{background:var(--g);color:#04140c;padding:22px max(5vw,16px) 26px}
-.hero .top{display:flex;justify-content:space-between;align-items:center;gap:12px;max-width:1080px;margin:0 auto}
-.hero h1{margin:0;font-size:22px;letter-spacing:-.01em}
-.gear{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 14px;border:0;border-radius:99px;background:rgba(255,255,255,.28);color:#04140c;font-weight:600;cursor:pointer;white-space:nowrap}
-.hero .main{max-width:1080px;margin:18px auto 0}
-.hero .lab{font-size:14px;opacity:.85}
-.hero .big{font-size:clamp(34px,8vw,52px);line-height:1.05;margin:2px 0 16px}
-.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
-.stat{background:rgba(255,255,255,.22);border-radius:12px;padding:10px 12px}
-.stat b{display:block;font-size:clamp(15px,2.4vw,20px)}
-.stat span{font-size:13px;opacity:.85}
-@media(max-width:600px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.appbar{padding:6px max(5vw,16px) 0}
+.appbar .in{display:flex;align-items:center;gap:2px;max-width:1080px;margin:0 auto}
+.appbar h1{margin:0;font-size:19px;letter-spacing:-.01em;white-space:nowrap}
+.appbar button{min-width:44px;height:44px;border:0;background:none;border-radius:10px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:0 10px;color:var(--mut)}
+.appbar button:hover{background:var(--mist)}
+.appbar #openCats{margin:0 -10px 0 auto;color:var(--ink);flex:none}
+#syncB svg{flex:none}#syncB .no,#sync{display:none}
+#syncB[data-s=ok]{color:var(--gd)}
+#syncB[data-s=busy] svg{animation:syp 1.2s ease-in-out infinite alternate}@keyframes syp{to{opacity:.35}}
+#syncB[data-s=warn]{color:var(--red);font-size:12px;line-height:1.25;text-align:left}#syncB[data-s=warn] #sync{display:block}
+#syncB[data-s=warn] .no{display:inline}#syncB:not([data-s=ok]) .yes{display:none}
+.inout{display:flex;flex-wrap:wrap;gap:2px 18px;font-size:14px;color:var(--mut);margin:-6px 0 16px}.inout b{color:var(--ink);margin-left:4px}.inout b.in{color:var(--gd)}
+.wealth{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-bottom:12px}
+.wealth>*{border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--card);color:inherit;text-decoration:none}
+.wealth b{display:block;font-size:clamp(16px,4.4vw,20px)}.wealth span{font-size:13px;color:var(--mut)}a.go2:hover{border-color:var(--g)}
+.wealth a span{color:var(--gd)}
 </style>
-<header class="hero">
-  <div class="top"><h1>Buku Kas Pribadi</h1><button type="button" class="gear" id="openCats"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="10" cy="12" r="2" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="18" cy="18" r="2" fill="none" stroke="currentColor" stroke-width="2"/></svg>Pengaturan</button></div>
-  <div class="main">
-    <div class="lab">Saldo kas saat ini<span id="hFree"></span> · <span id="sync">Memuat…</span></div>
-    <div class="big num" id="hSaldo">Rp 0</div>
-    <div class="stats">
-      <div class="stat"><b class="num" id="hIn">Rp 0</b><span id="hInL">Pemasukan bulan ini</span></div>
-      <div class="stat"><b class="num" id="hOut">Rp 0</b><span id="hOutL">Pengeluaran bulan ini</span></div>
-      <div class="stat"><b class="num" id="hAset">Rp 0</b><span>Nilai aset</span></div>
-      <a class="stat" href="#laporan"><b class="num" id="hNet">Rp 0</b><span>Kekayaan bersih ›</span></a>
-    </div>
-  </div>
-</header>
+<header class="appbar"><div class="in">
+  <h1>Buku Kas Pribadi</h1>
+  <button type="button" id="syncB" data-s="busy"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 19a4.5 4.5 0 0 1-.6-8.96 6 6 0 0 1 11.5 1.02A4 4 0 0 1 17.5 19z"/><path class="yes" d="M9.3 14.2l2 2 3.6-3.8"/><path class="no" d="M12 11.5v2.6M12 16.4v.1"/></svg><span id="sync">Memuat…</span></button>
+  <button type="button" id="openCats" aria-label="Pengaturan" title="Pengaturan"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="10" cy="12" r="2" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="18" cy="18" r="2" fill="none" stroke="currentColor" stroke-width="2"/></svg></button>
+</div></header>
 
 <style>
 nav.tabs{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
@@ -117,6 +114,7 @@ h2{font-size:20px;margin:24px 0 10px}
 <section id="v-ringkasan">
   <div class="favbar" hidden></div>
   <div class="monthbar"><button class="ib mprev" aria-label="Bulan sebelumnya">‹</button><b class="mlabel"></b><button class="ib mnext" aria-label="Bulan berikutnya">›</button></div>
+  <div class="inout"><span>Masuk<b class="num in" id="hIn">Rp 0</b></span><span>Keluar<b class="num" id="hOut">Rp 0</b></span></div>
   <div class="panel rtmini" id="rtMini" hidden></div>
   <div class="panel" id="budPanel" style="margin-bottom:20px" hidden></div>
   <div class="grid2">
@@ -174,7 +172,7 @@ h2{font-size:20px;margin:24px 0 10px}
 @media(max-width:600px){.rtab th,.rtab td{padding:6px 4px;font-size:13px}}
 table.rtab{width:100%;border-collapse:collapse;font-size:14px}.rtab th,.rtab td{padding:7px 8px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
 .rtab th:first-child,.rtab td:first-child{text-align:left}.rtab thead th{color:var(--mut);font-weight:600;font-size:13px}.rtab tfoot td{font-weight:700;border-top:2px solid var(--line)}
-@media print{nav.tabs,.hero,.fab,#inbox,.noprint,.monthbar button,.toast{display:none!important}body{display:block!important}main{padding:0}section{display:none!important}#v-laporan{display:block!important}.panel{break-inside:avoid;border-color:#ccc}}
+@media print{nav.tabs,.appbar,.fab,#inbox,.noprint,.monthbar button,.toast{display:none!important}body{display:block!important}main{padding:0}section{display:none!important}#v-laporan{display:block!important}.panel{break-inside:avoid;border-color:#ccc}}
 [hidden]{display:none!important}
 body.pg{overflow:hidden}
 body.pg .ov{inset:0;background:var(--bg);display:block;overflow:auto;z-index:15;pointer-events:auto}
@@ -290,7 +288,6 @@ body.pg #openCats2{background:var(--mist);border-color:var(--g)}
 .nwk b{display:block;font-family:"Space Grotesk",sans-serif;font-size:15px;white-space:nowrap}
 .nwkey{display:flex;gap:16px;flex-wrap:wrap;font-size:12px;color:var(--mut);margin-top:6px}
 .nwkey svg{vertical-align:middle;margin-right:5px}
-a.stat{color:inherit;text-decoration:none}
 </style>
 <section id="v-laporan" hidden>
   <div class="panel" id="nwPanel" style="margin-bottom:24px"><h3 id="nwT">Kekayaan bersih per bulan</h3>
@@ -314,7 +311,8 @@ a.stat{color:inherit;text-decoration:none}
 </section>
 
 <section id="v-aset" hidden>
-  <div class="panel" id="accPanel" style="margin-bottom:20px" hidden></div>
+  <div class="wealth"><a class="go2" href="#laporan"><b class="num" id="hNet">Rp 0</b><span>Kekayaan bersih ›</span></a><div><b class="num" id="hAset">Rp 0</b><span>Nilai aset</span></div></div>
+  <div class="panel" id="accPanel" style="margin-bottom:20px"></div>
   <div class="sumline" id="asSum"></div>
   <div class="tools"><button class="ib" id="addAsset" style="width:auto;padding:0 14px;font-size:15px">+ Aset tanpa transaksi</button><button class="ib" id="crAsset" style="width:auto;padding:0 14px;font-size:15px">+ Beli dengan cicilan</button><button class="ib" id="impAsset" style="width:auto;padding:0 14px;font-size:15px">Impor dari tabel</button><button class="ib" id="goldGo" style="width:auto;padding:0 14px;font-size:15px">Harga emas</button></div>
   <div id="asCats"></div>
@@ -384,10 +382,8 @@ nav.tabs .brand,nav.tabs .side-foot{display:none}
   nav.tabs a[aria-current=page]{background:var(--mist);color:var(--ink);box-shadow:inset 3px 0 0 var(--g)}
   nav.tabs .side-foot{display:block;margin-top:auto;padding:16px 4px 0;font-size:12px;color:var(--mut)}
   nav.tabs .side-foot .btn{width:100%;margin-bottom:10px;font-size:15px}
-  body.pop .stats{grid-template-columns:repeat(2,minmax(0,1fr))}
   kbd{font:600 11px Inter,sans-serif;border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;padding:0 5px;background:var(--bg);color:var(--ink)}
-  .hero{grid-column:2;grid-row:1;padding-top:26px}
-  .hero .top{display:none}.hero .main{margin-top:0}
+  .appbar{display:none}
   main{grid-column:2;grid-row:2;width:100%;padding-top:26px}
   .ov{left:auto;width:440px;background:none;pointer-events:none;align-items:stretch;justify-content:stretch}
   .ov .sheet{pointer-events:auto;width:440px;max-height:none;height:100vh;border-radius:0;border-left:1px solid var(--line);box-shadow:-12px 0 32px rgba(0,0,0,.12);padding:22px 22px 28px;animation:side .18s ease-out}
@@ -441,7 +437,8 @@ let chain=Promise.resolve();
 function put(id,o){if(col&&window.__byEmail&&window.__byEmail())o={...o,by:window.__byEmail()};S.set(id,{...o,id});if(col){const body={...o,id};chain=chain.then(()=>col.doc(id).set(body)).catch(onErr)}else lsSave()}
 function del(id){S.delete(id);if(col){chain=chain.then(()=>col.doc(id).delete()).catch(onErr)}else lsSave()}
 function onErr(e){toast(e&&e.code==="quota_exceeded"?"Penyimpanan penuh, hapus data lama":"Gagal menyimpan, coba lagi",false)}
-function setSync(t){$("#sync").textContent=t;const s2=$("#sync2");if(s2)s2.textContent=t}
+// ikon awan: ok = tersimpan, busy = sedang berjalan, warn = perlu diketahui (tulisannya ikut tampil)
+function setSync(t){$("#sync").textContent=t;const b=$("#syncB");b.dataset.s=/^Tersimpan di awan/.test(t)?"ok":/^(Memuat|Menyambungkan|Menyimpan)/.test(t)?"busy":"warn";b.setAttribute("aria-label","Status penyimpanan: "+t);b.title=t;const s2=$("#sync2");if(s2)s2.textContent=t}
 
 /* ---------- perhitungan ---------- */
 function totals(){
@@ -488,12 +485,10 @@ function shiftM(m,n){let[y,mm]=m.split("-").map(Number);mm+=n;while(mm<1){mm+=12
 /* ---------- tampilan ---------- */
 function render(){
   const T=totals();
-  $("#hSaldo").textContent=rp(T.saldo);$("#hFree").textContent=T.alloc?" · teralokasi "+rp(T.alloc)+" · bebas "+rp(T.free):"";$("#hIn").textContent=rp(T.mi);$("#hOut").textContent=rp(T.mo);
+  $("#hIn").textContent=rp(T.mi);$("#hOut").textContent=rp(T.mo);
   $("#hAset").textContent=rp(T.aset);$("#hNet").textContent=rp(T.net);
-  const cur=month===today().slice(0,7);
-  $("#hInL").textContent="Pemasukan "+(cur?"bulan ini":mLabel(month));$("#hOutL").textContent="Pengeluaran "+(cur?"bulan ini":mLabel(month));
   $$(".mlabel").forEach(e=>e.textContent=mLabel(month));setTimeout(markSel);
-  rFav();rAcc();rBud();rLap();rNw();nwSave();rKat();rRingkasan(T);rTx();rRt();rLo(T);rAset();rPlan(T);
+  rFav();rAcc(T);rBud();rLap();rNw();nwSave();rKat();rRingkasan(T);rTx();rRt();rLo(T);rAset();rPlan(T);
 }
 function rRingkasan(T){
   pie("#pieOut","out");pie("#pieIn","in");
@@ -555,8 +550,8 @@ function rLo(T){
 const fmtS=d=>{if(!d)return"";const[y,m,dd]=d.split("-");return +dd+" "+BLN[+m-1]+" "+y.slice(2)};
 const gh=(title,n,r1,r2,c1="di",c2="do")=>`<div class="dg"><b class="dn gt">${title}</b>${n?`<span class="wd n">${n}</span>`:"<span></span>"}<span></span><span class="num ${c1}">${r1||""}</span><span class="num ${c2}">${r2||""}</span></div>`;
 const grp=(parts)=>parts.filter(x=>x.rows.length).map((x,i)=>(i?'<div class="dgap"></div>':"")+x.head+x.rows.join("")).join("");
-function rAcc(){const L=accs(true).filter(a=>!a.archived||accBal(a.id)),el=$("#accPanel");el.hidden=L.length<2&&!all("ac").length;if(el.hidden)return;
-  el.innerHTML=`<h3 style="display:flex;justify-content:space-between;gap:10px;align-items:baseline">Saldo per akun<a href="#" id="accMng" style="font-size:14px;color:var(--gd)">Kelola</a></h3><div class="tl">${L.map(a=>{const b=accBal(a.id);return`<button type="button" class="row" data-acf="${esc(a.id)}"><span class="c">${esc(ACC_T[a.type]||"Lainnya")}</span><span class="t">${esc(a.name)}</span><span class="amt${b<0?" neg":""}">${rp(b)}</span></button>`}).join("")}</div>`;
+function rAcc(T){const L=accs(true).filter(a=>!a.archived||accBal(a.id)),el=$("#accPanel");
+  el.innerHTML=`<h3 style="display:flex;justify-content:space-between;gap:10px;align-items:baseline">Saldo per akun<a href="#" id="accMng" style="font-size:14px;color:var(--gd)">Kelola</a></h3><div class="num nwbig">${rp(T.saldo)}</div><div class="note" style="margin:0 0 8px">Total saldo kas${T.alloc?` · teralokasi ${rp(T.alloc)} · bebas ${rp(T.free)}`:""}</div><div class="tl">${L.map(a=>{const b=accBal(a.id);return`<button type="button" class="row" data-acf="${esc(a.id)}"><span class="c">${esc(ACC_T[a.type]||"Lainnya")}</span><span class="t">${esc(a.name)}</span><span class="amt${b<0?" neg":""}">${rp(b)}</span></button>`}).join("")}</div>`;
   $("#accMng").onclick=e=>{e.preventDefault();accList()};
   el.querySelectorAll("[data-acf]").forEach(b=>b.onclick=()=>{$("#fAcc").innerHTML=`<option value="${esc(b.dataset.acf)}"></option>`;$("#fAcc").value=b.dataset.acf;rTx();location.hash="transaksi";scrollTo(0,0)})}
 function rBud(){const B=bud(),cats=Object.keys(B).filter(c=>B[c]>0),el=$("#budPanel");el.hidden=!cats.length;if(!cats.length)return;
@@ -1261,7 +1256,7 @@ let tt;function toast(m,u){$("#toastMsg").textContent=m;$("#undo").hidden=!u;$("
 $("#undo").onclick=()=>{if(undoFn){undoFn();undoFn=null;render()}else if(lastDel){lastDel.forEach(o=>put(o.id,o));const t=lastDel.find(o=>o.k==="tx");if(t?.planId&&S.get(t.planId))put(t.planId,{...S.get(t.planId),done:true,txId:t.id,doneD:t.d});lastDel=null;render()}$("#toast").hidden=true};
 $("#fab").onclick=()=>{const v=location.hash.slice(1);v==="aset"?asForm():v==="rencana"?plForm():v==="rutin"?rtForm():v==="utang"?loForm():katOf()?txForm({},{t:katOf().t,cat:katOf().c}):txForm({},v==="transaksi"&&txMode==="cal"&&selDay?{d:selDay}:{})};
 $$("[data-tm]").forEach(b=>b.onclick=()=>{txMode=b.dataset.tm;try{localStorage.setItem("bukukas.txmode",txMode)}catch(e){}rTx()});
-$("#openCats").onclick=openSettings;$("#addRt").onclick=()=>rtForm();$("#addLo").onclick=()=>loForm();
+$("#openCats").onclick=openSettings;$("#syncB").onclick=()=>toast($("#sync").textContent,false);$("#addRt").onclick=()=>rtForm();$("#addLo").onclick=()=>loForm();
 $$("[data-lf]").forEach(b=>b.onclick=()=>{loFilter=b.dataset.lf;render()});
 $("#rtList").addEventListener("click",e=>{const b=e.target.closest("[data-rtgo]");if(b){e.stopPropagation();rtGo(b.dataset.rtgo)}});
 $("#rtAll").onclick=()=>{const m=month,un=rtFor(m).filter(r=>!rtPaid(r,m));if(!un.length)return;const ids=[];let t0=Date.now();
