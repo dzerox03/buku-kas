@@ -53,7 +53,7 @@ button,input,select,textarea{font:inherit;color:inherit}
       <div class="stat"><b class="num" id="hIn">Rp 0</b><span id="hInL">Pemasukan bulan ini</span></div>
       <div class="stat"><b class="num" id="hOut">Rp 0</b><span id="hOutL">Pengeluaran bulan ini</span></div>
       <div class="stat"><b class="num" id="hAset">Rp 0</b><span>Nilai aset</span></div>
-      <div class="stat"><b class="num" id="hNet">Rp 0</b><span>Kekayaan bersih</span></div>
+      <a class="stat" href="#laporan"><b class="num" id="hNet">Rp 0</b><span>Kekayaan bersih ›</span></a>
     </div>
   </div>
 </header>
@@ -260,7 +260,31 @@ body.pg #openCats2{background:var(--mist);border-color:var(--g)}
   <details style="margin-top:20px"><summary style="cursor:pointer;min-height:44px;padding:10px 0">Sudah lunas atau diikhlaskan</summary><div class="list tl" id="loDone"></div></details>
 </section>
 
+<style>
+.nwbig{font-size:26px;line-height:1.2}
+.nwsub{font-size:13px;color:var(--mut);min-height:2.8em;margin:2px 0 8px}
+.seg.nwr{grid-template-columns:repeat(3,minmax(0,1fr));max-width:340px;margin:0 0 12px}.seg.nwr button{min-height:40px;padding:0 6px;font-size:14px}
+#nwChart svg{display:block;width:100%;height:auto;touch-action:pan-y;cursor:crosshair}
+#nwChart text{font:12px Inter,system-ui,sans-serif;fill:var(--mut);font-variant-numeric:tabular-nums}
+.nwk{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:14px 0 4px}
+@media(max-width:560px){.nwk{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.nwk button{border:1px solid var(--line);border-radius:12px;padding:8px 12px;background:none;text-align:left;cursor:pointer;min-height:44px}
+.nwk button[aria-pressed=true]{border-color:var(--g);background:var(--mist)}
+.nwk span,.nwk small{display:block;font-size:12px;color:var(--mut)}
+.nwk b{display:block;font-family:"Space Grotesk",sans-serif;font-size:15px;white-space:nowrap}
+.nwkey{display:flex;gap:16px;flex-wrap:wrap;font-size:12px;color:var(--mut);margin-top:6px}
+.nwkey svg{vertical-align:middle;margin-right:5px}
+a.stat{color:inherit;text-decoration:none}
+</style>
 <section id="v-laporan" hidden>
+  <div class="panel" id="nwPanel" style="margin-bottom:24px"><h3 id="nwT">Kekayaan bersih per bulan</h3>
+    <div class="seg nwr noprint" role="group" aria-label="Rentang waktu"><button type="button" data-nwr="12">1 tahun</button><button type="button" data-nwr="36">3 tahun</button><button type="button" data-nwr="0">Semua</button></div>
+    <div class="num nwbig" id="nwVal"></div><div class="nwsub" id="nwSub" aria-live="polite"></div>
+    <div id="nwChart"></div><div class="nwkey" id="nwKey" hidden><span><svg width="22" height="6" aria-hidden="true"><path d="M1 3h20" stroke="var(--g)" stroke-width="2"/></svg>Nilai tercatat</span><span><svg width="22" height="6" aria-hidden="true"><path d="M1 3h20" stroke="var(--g)" stroke-width="2" stroke-dasharray="4 4"/></svg>Perkiraan, memakai harga beli</span></div>
+    <div class="nwk" id="nwTiles"></div>
+    <details><summary style="cursor:pointer;min-height:44px;padding:10px 0">Lihat tabel per bulan</summary><div class="scroll"><table class="rtab" id="nwTab"></table></div></details>
+    <div id="nwNote"></div>
+  </div>
   <div class="monthbar"><button class="ib" id="yPrev" aria-label="Tahun sebelumnya">‹</button><b id="yLabel"></b><button class="ib" id="yNext" aria-label="Tahun berikutnya">›</button></div>
   <div class="dsum" id="lpSum"></div>
   <div class="panel" style="margin-bottom:20px"><h3>Pemasukan dan pengeluaran per bulan</h3><div class="legend"><span><i style="background:var(--g)"></i>Pemasukan</span><span><i style="background:var(--red)"></i>Pengeluaran</span></div><div id="lpBars"></div></div>
@@ -452,7 +476,7 @@ function render(){
   const cur=month===today().slice(0,7);
   $("#hInL").textContent="Pemasukan "+(cur?"bulan ini":mLabel(month));$("#hOutL").textContent="Pengeluaran "+(cur?"bulan ini":mLabel(month));
   $$(".mlabel").forEach(e=>e.textContent=mLabel(month));setTimeout(markSel);
-  rFav();rAcc();rBud();rLap();rRingkasan(T);rTx();rRt();rLo(T);rAset();rPlan(T);
+  rFav();rAcc();rBud();rLap();rNw();nwSave();rRingkasan(T);rTx();rRt();rLo(T);rAset();rPlan(T);
 }
 function rRingkasan(T){
   pie("#pieOut","out");pie("#pieIn","in");
@@ -549,6 +573,80 @@ function rLap(){if(!$("#lpSum"))return;const y=year,D=lapData(y),cm=today().slic
   const tc=Object.values(cy).reduce((s,x)=>s+x,0),tp=Object.values(py).reduce((s,x)=>s+x,0);
   $("#lpChg").innerHTML=!tp?'<p class="empty">Belum ada data tahun '+(y-1)+' untuk dibandingkan.</p>':`<div class="bud tot"><span><b>Total pengeluaran</b></span><span class="num"${tc>tp?' style="color:var(--red)"':' style="color:var(--gd)"'}>${tc>=tp?"+":"−"}${rp(Math.abs(tc-tp))} (${tp?(tc>=tp?"+":"−")+Math.abs(Math.round((tc-tp)/tp*100))+"%":""})</span><small>${rp(tp)} → ${rp(tc)}</small></div>`+ch.map(x=>`<div class="bud"><span>${esc(x.c)}</span><span class="num" style="color:${x.d>0?"var(--red)":"var(--gd)"}">${x.d>0?"naik ":"turun "}${rp(Math.abs(x.d))}${x.b?" ("+Math.abs(Math.round(x.d/x.b*100))+"%)":" (baru)"}</span><small>${rp(x.b)} → ${rp(x.a)}</small></div>`).join("");
 }
+/* --- kekayaan bersih per bulan ---
+   Kas, piutang, dan utang dihitung ulang dari tanggal transaksi. Nilai emas dan aset tidak punya riwayat,
+   jadi mulai fitur ini ada, nilainya disimpan sekali per bulan (dokumen nw_YYYY-MM, k:"nw", v:{idAset:nilai}).
+   Bulan yang belum punya catatan nilai memakai harga beli dan ditandai sebagai perkiraan. */
+const NW={net:"Kekayaan bersih",kas:"Kas",emas:"Emas",aset:"Aset lain",recv:"Piutang",owe:"Utang"};
+let nwKey="net",nwRange=12,nwSel=null;
+function nwData(){
+  const tx=all("tx"),cm=today().slice(0,7),mo=d=>{const m=(d||"").slice(0,7);return!m||m>cm?cm:m};
+  const los=all("lo"),as=all("as"),acFirst={},byLo={},dK={};let start=cm;
+  const add=(m,v)=>dK[m]=(dK[m]||0)+v,seen=(a,m)=>{if(!acFirst[a]||m<acFirst[a])acFirst[a]=m};
+  for(const t of tx){const m=mo(t.d);if(m<start)start=m;if(t.dbId)(byLo[t.dbId]=byLo[t.dbId]||[]).push(t);
+    if(t.t==="tf"){seen(t.acc,m);seen(t.acc2,m);continue}if(t.nc)continue;seen(accOf(t),m);add(m,t.t==="in"?t.amt:-t.amt)}
+  for(const l of los)if(mo(l.d)<start)start=mo(l.d);
+  // saldo awal akun dihitung sejak catatan pertama akun itu, atau sejak akunnya dibuat bila belum dipakai
+  for(const a of all("ac"))if(a.init){let m=acFirst[a.id];if(!m&&a.ts>1.4e12){const d=new Date(a.ts);m=mo(d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0"))}m=m||start;if(m<start)start=m;add(m,a.init)}
+  if(!tx.length&&!los.length)for(const a of as)if(mo(a.d)<start)start=mo(a.d);
+  const L=los.map(l=>{const T=byLo[l.id]||[],give=l.dir==="piutang"?"out":"in",dis=T.filter(t=>!t.pay&&!t.fg&&t.t===give).map(t=>({m:mo(t.d),amt:t.amt}));
+    return{l,dis,pay:T.filter(t=>t.pay).map(t=>({m:mo(t.d),amt:t.amt})),m0:dis.reduce((a,x)=>x.m<a?x.m:a,mo(l.d)),fg:l.status==="forgiven"?mo(T.find(t=>t.fg)?.d||l.d):null}});
+  const left=(x,m)=>{if(m<x.m0||(x.fg&&m>=x.fg))return 0;let v=x.l.amt;for(const d of x.dis)if(d.m>m)v-=d.amt;for(const p of x.pay)if(p.m<=m)v-=p.amt;return Math.max(0,v)};
+  const snaps=all("nw").filter(n=>n.m&&n.v).sort((a,b)=>a.m<b.m?-1:1),lost=as.filter(a=>a.sold&&!snaps.some(n=>a.id in n.v)).length;
+  const rows=[];let kas=0;
+  for(let m=start;m<=cm;m=shiftM(m,1)){
+    kas+=dK[m]||0;const r={m,kas,emas:0,aset:0,recv:0,owe:0,eE:false,eA:false};
+    for(const x of L)r[x.l.dir==="piutang"?"recv":"owe"]+=left(x,m);
+    let sn=null;if(m<cm)for(const n of snaps)if(n.m<=m)sn=n;
+    for(const a of as){if(mo(a.d)>m)continue;const gold=isGoldLike(a);let v,est=false;
+      if(m===cm){if(a.sold)continue;v=a.val??a.cost}
+      else if(sn&&a.id in sn.v)v=sn.v[a.id];
+      else if(a.sold){if(!snaps.some(n=>n.m>m&&a.id in n.v))continue;v=a.cost;est=mo(a.d)!==m}
+      else{v=a.cost;est=mo(a.d)!==m}
+      r[gold?"emas":"aset"]+=v;if(est)r[gold?"eE":"eA"]=true}
+    r.net=r.kas+r.emas+r.aset+r.recv-r.owe;rows.push(r)}
+  return{rows,lost}}
+const nwEst=(r,k)=>k==="emas"?r.eE:k==="aset"?r.eA:k==="net"?r.eE||r.eA:false;
+const nwShort=n=>{const a=Math.abs(n),f=(x,u)=>nf.format(Math.round(x*10)/10)+" "+u;return(n<0?"−":"")+(a>=1e9?nf.format(Math.round(a/1e7)/100)+" M":a>=1e6?f(a/1e6,"jt"):a>=1e3?f(a/1e3,"rb"):nf.format(a))};
+const nwMl=m=>BLN[+m.slice(5)-1]+" "+m.slice(0,4);
+function nwTicks(lo,hi){if(lo===hi){lo-=Math.abs(lo)*.1||1;hi+=Math.abs(hi)*.1||1}
+  const raw=(hi-lo)/3,p=10**Math.floor(Math.log10(raw)),st=[1,2,2.5,5,10].map(x=>x*p).find(x=>x>=raw),a=[];
+  for(let v=Math.floor(lo/st)*st;v<hi+st*.999;v+=st)a.push(Math.round(v));return a}
+let nwCache=null;
+function rNw(){nwCache=nwData();nwDraw()}
+function nwDraw(){if(!nwCache)return;const k=nwKey,rows=nwRange?nwCache.rows.slice(-nwRange-1):nwCache.rows,n=rows.length,last=rows[n-1],first=rows[0];
+  if(nwSel&&!rows.some(r=>r.m===nwSel))nwSel=null;
+  $("#nwT").textContent=NW[k]+" per bulan";
+  $$("[data-nwr]").forEach(b=>b.setAttribute("aria-pressed",+b.dataset.nwr===nwRange));
+  const dl=(k,r,b)=>{const d=r[k]-b[k];if(!d)return"Tetap";return(nwEst(b,k)||nwEst(r,k)?"≈ ":"")+(d>0?"+":"")+rp(d)};
+  $("#nwTiles").innerHTML=Object.keys(NW).map(x=>`<button type="button" data-nwk="${x}" aria-pressed="${x===k}"><span>${NW[x]}</span><b class="num">${rp(last[x])}</b>${n>1?`<small>${dl(x,last,first)} sejak ${nwMl(first.m)}</small>`:""}</button>`).join("");
+  $("#nwTab").innerHTML=`<thead><tr><th>Bulan</th><th>Kas</th><th>Emas</th><th>Aset lain</th><th>Piutang</th><th>Utang</th><th>Bersih</th></tr></thead><tbody>${[...rows].reverse().map(r=>`<tr><td>${nwMl(r.m)}</td>${["kas","emas","aset","recv","owe","net"].map(x=>`<td>${nwEst(r,x)?"≈ ":""}${nr(r[x])}</td>`).join("")}</tr>`).join("")}</tbody>`;
+  const anyE=rows.some(r=>nwEst(r,"net")),lost=nwCache.lost;$("#nwKey").hidden=n<2||!rows.some(r=>nwEst(r,k));
+  $("#nwNote").innerHTML=`<p class="note">Kas, piutang, dan utang dihitung dari tanggal transaksinya. Saldo awal akun ikut dihitung sejak catatan pertama akun itu.${anyE?" Tanda ≈ berarti perkiraan: nilai emas atau aset bulan itu tidak tersimpan, jadi dipakai harga belinya. Mulai sekarang nilainya disimpan setiap bulan saat aplikasi dibuka.":""}${lost?" "+lost+" aset yang sudah dilepas tidak ikut dihitung karena tanggal pelepasannya tidak tersimpan.":""}</p>`;
+  const show=m=>{const i=Math.max(0,m?rows.findIndex(r=>r.m===m):n-1),r=rows[i];$("#nwVal").textContent=(nwEst(r,k)?"≈ ":"")+rp(r[k]);
+    $("#nwSub").textContent=(i===n-1?"Saat ini, ":"Akhir ")+mLabel(r.m)+(i?" · "+(r[k]===rows[i-1][k]?"sama dengan":dl(k,r,rows[i-1])+" dari")+" bulan sebelumnya":"")+(nwEst(r,k)?" · perkiraan dari harga beli":"");return i};
+  const box=$("#nwChart"),W=Math.round(box.clientWidth);show(nwSel);
+  if(n<2){box.innerHTML='<p class="empty">Grafik muncul setelah ada catatan dari dua bulan berbeda.</p>';return}
+  if(!W)return;
+  const vs=rows.map(r=>r[k]),tk=nwTicks(Math.min(...vs),Math.max(...vs)),y0=tk[0],y1=tk[tk.length-1],H=W<520?210:250,pl=Math.max(...tk.map(t=>nwShort(t).length))*7+10,pr=12,pt=12,pb=26;
+  const X=i=>pl+(W-pl-pr)*i/(n-1),Y=v=>pt+(H-pt-pb)*(1-(v-y0)/(y1-y0)),P=i=>X(i).toFixed(1)+" "+Y(vs[i]).toFixed(1);
+  let sol="",das="";for(let i=1;i<n;i++){const e=nwEst(rows[i],k)||nwEst(rows[i-1],k),s="M"+P(i-1)+"L"+P(i);e?das+=s:sol+=s}
+  const step=Math.ceil(n/Math.max(2,Math.floor((W-pl)/88)));let xl="";for(let i=n-1;i>=0;i-=step)xl+=`<text x="${Math.min(X(i),W-pr).toFixed(1)}" y="${H-6}" text-anchor="${i===n-1?"end":X(i)<pl+24?"start":"middle"}">${BLN[+rows[i].m.slice(5)-1]} ’${rows[i].m.slice(2,4)}</text>`;
+  box.innerHTML=`<svg viewBox="0 0 ${W} ${H}" tabindex="0" role="img" aria-label="Grafik ${NW[k].toLowerCase()} per bulan, ${nwMl(first.m)} sampai ${nwMl(last.m)}. Pakai panah kiri dan kanan untuk membaca tiap bulan.">${tk.map(t=>`<path d="M${pl} ${Y(t).toFixed(1)}H${W-pr}" stroke="${t===0&&y0<0?"var(--mut)":"var(--line)"}"/><text x="${pl-8}" y="${(Y(t)+4).toFixed(1)}" text-anchor="end">${nwShort(t)}</text>`).join("")}${xl}<path id="nwX" stroke="var(--mut)" visibility="hidden"/><g fill="none" stroke="var(--g)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="${sol}"/><path d="${das}" stroke-dasharray="4 5"/></g><circle id="nwDot" r="5" fill="var(--g)" stroke="var(--card)" stroke-width="2"/></svg>`;
+  const svg=box.firstChild,mark=()=>{const i=show(nwSel);$("#nwDot").setAttribute("cx",X(i));$("#nwDot").setAttribute("cy",Y(vs[i]));$("#nwX").setAttribute("d",`M${X(i)} ${pt}V${H-pb}`);$("#nwX").setAttribute("visibility",nwSel?"visible":"hidden")};mark();
+  const at=e=>{const b=svg.getBoundingClientRect(),i=Math.round(((e.clientX-b.left)*W/b.width-pl)/(W-pl-pr)*(n-1));nwSel=rows[Math.max(0,Math.min(n-1,i))].m;mark()};
+  svg.onpointermove=at;svg.onpointerdown=at;svg.onpointerleave=e=>{if(e.pointerType==="mouse"){nwSel=null;mark()}};
+  svg.onkeydown=e=>{const d={ArrowLeft:-1,ArrowRight:1}[e.key];if(!d)return;e.preventDefault();const i=nwSel?rows.findIndex(r=>r.m===nwSel):n-1;nwSel=rows[Math.max(0,Math.min(n-1,i+d))].m;mark()};
+}
+$("#nwPanel").addEventListener("click",e=>{const r=e.target.closest("[data-nwr]"),t=e.target.closest("[data-nwk]");if(r)nwRange=+r.dataset.nwr;else if(t)nwKey=t.dataset.nwk;else return;nwSel=null;nwDraw();if(t)$(`[data-nwk="${nwKey}"]`).focus({preventScroll:true})});
+let nwW=0;new ResizeObserver(()=>{const w=Math.round($("#nwChart").clientWidth);if(w&&w!==nwW){nwW=w;nwDraw()}}).observe($("#nwChart"));
+// simpan nilai aset bulan ini; ditunda supaya tidak menulis di tengah impor, pemulihan, atau penghapusan
+let nwTm=null;function nwSave(){clearTimeout(nwTm);nwTm=setTimeout(()=>{
+  if((col&&!ready)||(fbUser&&!col))return;if(!$("#ov").hidden)return nwSave();
+  const m=today().slice(0,7),id="nw_"+m,old=S.get(id),v={};all("as").filter(a=>!a.sold&&(a.d||"").slice(0,7)<=m).sort((a,b)=>a.id<b.id?-1:1).forEach(a=>v[a.id]=a.val??a.cost);
+  const ks=Object.keys(v);if(!ks.length&&!old)return;
+  if(old&&old.v&&Object.keys(old.v).length===ks.length&&ks.every(x=>old.v[x]===v[x]))return;
+  put(id,{k:"nw",m,d:today(),v})},4000)}
 function lapCSV(){const y=year,D=lapData(y),r=[["Laporan tahun "+y],[],["Bulan","Pemasukan","Pengeluaran","Selisih"]];
   D.M.forEach(x=>r.push([BULAN[+x.m.slice(5)-1],x.i,x.o,x.i-x.o]));const I=D.M.reduce((s,x)=>s+x.i,0),O=D.M.reduce((s,x)=>s+x.o,0);r.push(["Total",I,O,I-O]);
   r.push([],["Kategori pengeluaran","Jumlah","Persen"]);Object.entries(D.cat).sort((a,b)=>b[1]-a[1]).forEach(([c,v])=>r.push([c,v,O?Math.round(v/O*1000)/10:0]));

@@ -65,6 +65,13 @@ Akun adalah tempat saldo disimpan, misalnya Tunai, rekening BRI, atau DANA. Akun
 - **Harga emas:** di tab **Aset**, tekan **Harga emas**, lalu isi harga per gram per jenis emas (Antam, Galeri24, 24K, 375, digital). Nilai semua aset emas dihitung ulang dari beratnya.
 - **Laporan tahunan:** buka tab **Laporan** untuk melihat tren per bulan, tabel, kategori terbesar, dan perbandingan dengan tahun lalu. Laporan bisa diekspor ke Excel (.csv) atau dicetak dan disimpan sebagai PDF.
 
+## Grafik kekayaan bersih
+
+Buka tab **Laporan**, atau ketuk **Kekayaan bersih** di bagian hijau. Grafiknya menampilkan 1 tahun, 3 tahun, atau semua bulan. Ketuk Kas, Emas, Aset lain, Piutang, atau Utang untuk melihat grafiknya sendiri-sendiri, dan geser jari di grafik untuk membaca nilai tiap bulan.
+
+- **Kas, piutang, dan utang** dihitung ulang dari tanggal transaksinya.
+- **Emas dan aset lain** disimpan nilainya sekali per bulan saat aplikasi dibuka (catatan `nw_YYYY-MM`). Bulan sebelum fitur ini ada tidak punya catatan nilai, jadi dipakai harga beli, digambar putus-putus, dan ditandai **≈**.
+
 ## Favorit dan kalender
 
 - **Transaksi favorit:** centang **Simpan sebagai favorit** saat mencatat. Tombolnya muncul di atas Ringkasan dan Transaksi, dan sekali ketuk langsung tercatat hari ini dengan akun dan kategorinya (bisa diurungkan). Di formulir **+ Catat**, tombol favorit hanya mengisi formulir supaya jumlahnya bisa diubah dulu. Favorit diatur di **Pengaturan → Transaksi favorit**.
