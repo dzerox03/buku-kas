@@ -56,7 +56,7 @@ Akun adalah tempat saldo disimpan, misalnya Tunai, rekening BRI, atau DANA. Akun
 - Setiap pemasukan dan pengeluaran dicatat ke satu akun.
 - **Transfer** memindahkan saldo antarakun dan tidak dihitung sebagai pemasukan atau pengeluaran.
 - Transaksi yang dicatat sebelum fitur akun ada otomatis masuk ke akun **Tunai**.
-- Saldo kas di bagian atas adalah total saldo semua akun. Rinciannya tampil di **Ringkasan → Saldo per akun**, dan daftar transaksi bisa disaring per akun.
+- Saldo kas di bagian atas adalah total saldo semua akun. Rinciannya tampil di **Aset → Saldo per akun**, dan daftar transaksi bisa disaring per akun.
 
 ## Anggaran, harga emas, dan laporan
 
