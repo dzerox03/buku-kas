@@ -16,7 +16,12 @@ window.TAMPIL={get(k,d){try{return localStorage.getItem("bukukas."+k)||d}catch(e
  pakai(){const r=document.documentElement,t=this.get("tema","auto"),z={kecil:.9,besar:1.12,terbesar:1.22}[this.get("ukuran","normal")]||1;
   if(t==="light"||t==="dark")r.dataset.theme=t;else r.removeAttribute("data-theme");
   r.style.zoom=z===1?"":z;r.toggleAttribute("data-gede",z>1);r.style.setProperty("--z",z);
-  document.querySelectorAll("meta[name=theme-color]").forEach((m,i)=>m.content=(t==="light"||t==="dark"?t==="dark":i===1)?"#00573a":"#007a47")}};
+  const w=this.WARNA[this.get("warna","hijau")]?this.get("warna","hijau"):"hijau",[,hl,hd]=this.WARNA[w];
+  if(w==="hijau")r.removeAttribute("data-warna");else r.dataset.warna=w;
+  document.querySelectorAll("meta[name=theme-color]").forEach((m,i)=>m.content=(t==="light"||t==="dark"?t==="dark":i===1)?hd:hl)},
+ /* nama, warna bagian atas (terang, gelap); sama dengan --hd tiap tema di CSS */
+ WARNA:{hijau:["Hijau","#007a47","#00573a"],toska:["Toska","#006a74","#004b53"],biru:["Biru","#1a56b8","#143f85"],ungu:["Ungu","#5b34ad","#432680"],
+  mawar:["Merah muda","#a3265b","#701a40"],jingga:["Jingga","#9c4600","#6b3000"],cokelat:["Cokelat","#6f4a2c","#4c321d"],abu:["Abu-abu","#3a434e","#262d35"]}};
 TAMPIL.pakai();
 /* mode demo: hanya untuk tab ini, berakhir saat aplikasi ditutup */
 window.DEMO=(()=>{try{return sessionStorage.getItem("bukukas.demo")==="1"}catch(e){return false}})();
@@ -30,8 +35,16 @@ window.DEMO=(()=>{try{return sessionStorage.getItem("bukukas.demo")==="1"}catch(
    PICTURE: baris judul tipis; diagram dan daftar kerja langsung di bawahnya.
    COLOUR and TYPE: putih, tinta #0b0b10, hijau #00a862 sebagai aksen; Space Grotesk + Inter.
    LAYOUT: baris judul, tab di bawahnya, satu kolom kerja; tombol Catat melayang. */
-:root{color-scheme:light dark;--bg:light-dark(#ffffff,#07130d);--ink:light-dark(#0b0b10,#e8f3ec);--mut:light-dark(#5b6168,#9db3a6);--line:light-dark(#e3e7e5,#1d3328);--mist:light-dark(#eafaf2,#0d2219);--g:#00a862;--gd:light-dark(#007a47,#3fd18f);--red:light-dark(#c4362b,#ff8a7a);--card:light-dark(#ffffff,#0b1b13)}
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#07130d);--ink:light-dark(#0b0b10,#e8f3ec);--mut:light-dark(#5b6168,#9db3a6);--line:light-dark(#e3e7e5,#1d3328);--mist:light-dark(#eafaf2,#0d2219);--g:#00a862;--gd:light-dark(#007a47,#3fd18f);--red:light-dark(#c4362b,#ff8a7a);--card:light-dark(#ffffff,#0b1b13);--in:#00a862;--ind:light-dark(#007a47,#3fd18f);--hd:light-dark(#007a47,#00573a);--hs:#d3efe1}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+/* tema warna: hanya aksen dan nuansa latar yang berganti; pemasukan (--in, --ind) selalu hijau, pengeluaran selalu merah */
+:root[data-warna=toska]{--g:#14a3ad;--gd:light-dark(#00707a,#4fd0d8);--hd:light-dark(#006a74,#004b53);--hs:#cdeef1;--mist:light-dark(#e6f7f8,#0b2124);--line:light-dark(#e1e7e8,#1a3336);--bg:light-dark(#ffffff,#061214);--card:light-dark(#ffffff,#0a191c);--ink:light-dark(#0b0b10,#e6f2f3);--mut:light-dark(#5b6168,#9ab2b5)}
+:root[data-warna=biru]{--g:#4a8df5;--gd:light-dark(#1d5fd0,#85b6ff);--hd:light-dark(#1a56b8,#143f85);--hs:#d9e6ff;--mist:light-dark(#edf4ff,#0f1e36);--line:light-dark(#e2e6ee,#20304b);--bg:light-dark(#ffffff,#080f1b);--card:light-dark(#ffffff,#0c1626);--ink:light-dark(#0b0b10,#e8eef8);--mut:light-dark(#5b6168,#9fb0c8)}
+:root[data-warna=ungu]{--g:#9b78ea;--gd:light-dark(#6b3fc4,#c2a8ff);--hd:light-dark(#5b34ad,#432680);--hs:#e6dbff;--mist:light-dark(#f4effe,#1d1631);--line:light-dark(#e7e4ed,#322a47);--bg:light-dark(#ffffff,#0f0b19);--card:light-dark(#ffffff,#161024);--ink:light-dark(#0b0b10,#efebf8);--mut:light-dark(#5b6168,#b0a8c4)}
+:root[data-warna=mawar]{--g:#e5679a;--gd:light-dark(#b02a63,#ff9cc0);--hd:light-dark(#a3265b,#701a40);--hs:#ffdbe8;--mist:light-dark(#fdeff5,#2b1220);--line:light-dark(#ede3e7,#432634);--bg:light-dark(#ffffff,#170a10);--card:light-dark(#ffffff,#200f18);--ink:light-dark(#0b0b10,#f8eaf0);--mut:light-dark(#5b6168,#c4a6b3)}
+:root[data-warna=jingga]{--g:#ee8a3a;--gd:light-dark(#a34900,#ffb070);--hd:light-dark(#9c4600,#6b3000);--hs:#ffe3cb;--mist:light-dark(#fff3e8,#2a190b);--line:light-dark(#ece6e0,#402b1a);--bg:light-dark(#ffffff,#150d06);--card:light-dark(#ffffff,#1e130a);--ink:light-dark(#0b0b10,#f7eee6);--mut:light-dark(#5b6168,#c2ad9b)}
+:root[data-warna=cokelat]{--g:#b98a63;--gd:light-dark(#7b5231,#dcb48f);--hd:light-dark(#6f4a2c,#4c321d);--hs:#f0dfd0;--mist:light-dark(#f8f2ec,#241a12);--line:light-dark(#e9e5e1,#3a2d22);--bg:light-dark(#ffffff,#130e0a);--card:light-dark(#ffffff,#1b140e);--ink:light-dark(#0b0b10,#f3ede7);--mut:light-dark(#5b6168,#b9aa9c)}
+:root[data-warna=abu]{--g:#8a95a3;--gd:light-dark(#46515e,#bcc6d2);--hd:light-dark(#3a434e,#262d35);--hs:#dde3ea;--mist:light-dark(#f1f3f5,#1b2026);--line:light-dark(#e3e5e8,#2d343c);--bg:light-dark(#ffffff,#0d1013);--card:light-dark(#ffffff,#14181c);--ink:light-dark(#0b0b10,#eceff2);--mut:light-dark(#5b6168,#a7b0ba)}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
 h1,h2,h3,.num{font-family:"Space Grotesk",Inter,sans-serif;font-weight:600}
@@ -55,7 +68,7 @@ button,input,select,textarea{font:inherit;color:inherit}
 #syncB[data-s=busy] svg{animation:syp 1.2s ease-in-out infinite alternate}@keyframes syp{to{opacity:.35}}
 #syncB[data-s=warn]{color:var(--red);font-size:12px;line-height:1.25;text-align:left}#syncB[data-s=warn] #sync{display:block}
 #syncB[data-s=warn] .no{display:inline}#syncB:not([data-s=ok]) .yes{display:none}
-.inout{display:flex;flex-wrap:wrap;gap:2px 18px;font-size:14px;color:var(--mut);margin:-6px 0 16px}.inout b{color:var(--ink);margin-left:4px}.inout b.in{color:var(--gd)}
+.inout{display:flex;flex-wrap:wrap;gap:2px 18px;font-size:14px;color:var(--mut);margin:-6px 0 16px}.inout b{color:var(--ink);margin-left:4px}.inout b.in{color:var(--ind)}
 .wealth a{color:inherit;text-decoration:none}.wealth a span{color:var(--gd)}
 </style>
 <header class="appbar"><div class="in">
@@ -86,7 +99,7 @@ h2{font-size:20px;margin:24px 0 10px}
 .bar .tr i.o{background:var(--red)}
 .mrow{display:grid;grid-template-columns:3.2em minmax(0,1fr);gap:10px;align-items:center;font-size:13px;margin:8px 0}
 .mrow .two{display:grid;gap:3px}
-.mrow .two i{display:block;height:8px;border-radius:5px;background:var(--g)}
+.mrow .two i{display:block;height:8px;border-radius:5px;background:var(--in)}
 .mrow .two i.o{background:var(--red)}
 .pie{display:grid;grid-template-columns:150px minmax(0,1fr);gap:18px;align-items:center}
 .pie .dn{position:relative;width:150px;aspect-ratio:1}
@@ -130,7 +143,7 @@ h2{font-size:20px;margin:24px 0 10px}
     <div class="panel"><h3>Rincian pengeluaran</h3><div id="pieOut"></div></div>
     <div class="panel"><h3>Rincian pemasukan</h3><div id="pieIn"></div></div>
   </div>
-  <div class="panel" style="margin-top:10px"><h3>Enam bulan terakhir</h3><div class="legend"><span><i style="background:var(--g)"></i>Pemasukan</span><span><i style="background:var(--red)"></i>Pengeluaran</span></div><div id="sixBars"></div></div>
+  <div class="panel" style="margin-top:10px"><h3>Enam bulan terakhir</h3><div class="legend"><span><i style="background:var(--in)"></i>Pemasukan</span><span><i style="background:var(--red)"></i>Pengeluaran</span></div><div id="sixBars"></div></div>
   <h2>Rencana prioritas tinggi</h2>
   <div id="topPlans"></div>
 </section>
@@ -145,20 +158,20 @@ h2{font-size:20px;margin:24px 0 10px}
 .row .t{font-weight:500}
 .row .s{grid-column:1;font-size:13px;color:var(--mut)}
 .row .amt{grid-row:1/3;grid-column:2;align-self:center;font-family:"Space Grotesk",sans-serif;font-weight:600}
-.amt.in{color:var(--gd)}.amt.out{color:var(--ink)}
+.amt.in{color:var(--ind)}.amt.out{color:var(--ink)}
 .tag{display:inline-block;font-size:12px;padding:1px 8px;border-radius:99px;background:var(--mist);color:var(--gd);margin-left:6px;font-weight:500}
 .tag.warn{background:light-dark(#fdecea,#3a1612);color:var(--red)}
 .daygrp{font-size:13px;color:var(--mut);padding:12px 4px 2px;font-weight:600}
 .tsum{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));text-align:center;border-block:1px solid var(--line);padding:10px 0}
 .tsum span{display:block;font-size:13px;color:var(--mut)}
-.tsum b{font-family:"Space Grotesk",sans-serif;font-size:clamp(15px,3.6vw,19px);color:var(--ink)}.tsum b.in{color:var(--gd)}
+.tsum b{font-family:"Space Grotesk",sans-serif;font-size:clamp(15px,3.6vw,19px);color:var(--ink)}.tsum b.in{color:var(--ind)}
 .tnote{font-size:12px;color:var(--mut);text-align:center;margin-top:6px}
 .tl.list,.tl{border-top:0}
 .tl .row.fee{min-height:32px;padding-top:0;padding-bottom:8px;font-size:14px}.tl .row.fee .t{color:var(--mut);font-size:14px}.tl .row.fee .amt{font-size:13px;color:var(--mut)}
 .favbar{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 12px;margin:0 0 6px;scrollbar-width:thin}
 .fchip{flex:none;display:grid;text-align:left;gap:0;min-height:48px;padding:6px 14px;border:1px solid var(--line);border-radius:14px;background:var(--card);cursor:pointer;max-width:14em}
 .fchip b{font-weight:600;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.fchip span{font-size:12px;color:var(--mut);white-space:nowrap}
-.fchip.in span{color:var(--gd)}.fchip:active{transform:scale(.97)}.fchip.add{place-content:center;color:var(--gd);font-weight:600;border-style:dashed}
+.fchip.in span{color:var(--ind)}.fchip:active{transform:scale(.97)}.fchip.add{place-content:center;color:var(--gd);font-weight:600;border-style:dashed}
 .fchip.mini{min-height:40px;padding:4px 12px}
 .monthbar{flex-wrap:wrap}
 .cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));border-top:1px solid var(--line);border-left:1px solid var(--line);margin-bottom:12px}
@@ -167,7 +180,7 @@ h2{font-size:20px;margin:24px 0 10px}
 .cal .cd{min-height:66px;border-right:1px solid var(--line);border-bottom:1px solid var(--line);padding:4px 4px 3px;background:none;border-top:0;border-left:0;text-align:left;cursor:pointer;display:flex;flex-direction:column;gap:1px;min-width:0;font:inherit;color:inherit}
 .cal .cd.out{background:var(--mist);opacity:.35;cursor:default}
 .cal .cd .dt{font-size:13px;font-weight:600}.cal .cd.today .dt{background:var(--g);color:#04140c;border-radius:99px;width:22px;height:22px;display:grid;place-items:center}
-.cal .cd small{font-size:11px;line-height:1.2;white-space:nowrap;overflow:hidden;font-variant-numeric:tabular-nums}.cal .cd .ci{color:var(--gd)}.cal .cd .co{color:var(--red)}
+.cal .cd small{font-size:11px;line-height:1.2;white-space:nowrap;overflow:hidden;font-variant-numeric:tabular-nums}.cal .cd .ci{color:var(--ind)}.cal .cd .co{color:var(--red)}
 .cal .cd.sel{box-shadow:inset 0 0 0 2px var(--g)}
 @media(min-width:700px){.cal .cd{min-height:84px;padding:6px}.cal .cd small{font-size:12px}}
 .bud{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;padding:7px 0;border-bottom:1px solid var(--line);font-size:14px}
@@ -198,7 +211,7 @@ body.pg #openCats2{background:var(--mist);border-color:var(--g)}
 .dg .wd{font-size:12px;font-weight:600;padding:2px 7px;border-radius:6px;background:var(--line);color:var(--ink)}
 .dg .wd.sat{background:#2f6fdf;color:#fff}.dg .wd.sun{background:var(--red);color:#fff}
 .dg .my{font-size:13px;color:var(--mut)}
-.dg .di{color:var(--gd);text-align:right;font-size:14px;font-weight:600}
+.dg .di{color:var(--ind);text-align:right;font-size:14px;font-weight:600}
 .dg .do{text-align:right;font-size:14px;font-weight:600;min-width:6.5em}
 .tl .row{min-height:38px;align-items:center;border-bottom:0}
 .tl .row .c{color:var(--mut);overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
@@ -330,7 +343,7 @@ nav.tabs .in{scrollbar-width:none}nav.tabs .in::-webkit-scrollbar{display:none}
   </div>
   <div class="monthbar"><button class="ib" id="yPrev" aria-label="Tahun sebelumnya">‹</button><b id="yLabel"></b><button class="ib" id="yNext" aria-label="Tahun berikutnya">›</button></div>
   <div class="dsum" id="lpSum"></div>
-  <div class="panel" style="margin-bottom:10px"><h3>Pemasukan dan pengeluaran per bulan</h3><div class="legend"><span><i style="background:var(--g)"></i>Pemasukan</span><span><i style="background:var(--red)"></i>Pengeluaran</span></div><div id="lpBars"></div></div>
+  <div class="panel" style="margin-bottom:10px"><h3>Pemasukan dan pengeluaran per bulan</h3><div class="legend"><span><i style="background:var(--in)"></i>Pemasukan</span><span><i style="background:var(--red)"></i>Pengeluaran</span></div><div id="lpBars"></div></div>
   <div class="panel" style="margin-bottom:10px"><h3>Tabel bulanan <small style="font-weight:400;color:var(--mut);font-size:13px">(Rp)</small></h3><div class="scroll"><table class="rtab" id="lpTab"></table></div></div>
   <div class="grid2">
     <div class="panel"><h3>Kategori pengeluaran terbesar</h3><div id="lpCat"></div></div>
@@ -468,16 +481,15 @@ table.rtab,.rtab thead th{font-size:12.5px}.rtab th,.rtab td{padding:5px 6px}@me
 .sheet .box{margin-top:10px!important;margin-bottom:10px!important}.sheet .box .note{margin:2px 0 8px!important}
 .ck .ib{width:36px;height:40px;font-size:16px}.pay{font-size:13px;padding:2px 4px 2px 10px}.pay .ib{height:38px;width:38px}
 .aci{min-height:38px;padding:5px 10px;font-size:13px}.toast{font-size:13.5px;padding:7px 14px}
-/* bagian atas hijau: baris judul dan tab di HP, kotak nama di menu samping komputer */
-:root{--hd:light-dark(#007a47,#00573a)}
+/* bagian atas berwarna sesuai tema: baris judul dan tab di HP, kotak nama di menu samping komputer */
 @media(max-width:1099px){
 .appbar,nav.tabs{background:var(--hd);color:#fff}nav.tabs{border-bottom:0}
 .appbar button,.appbar #openCats,.appbar #syncB[data-s=ok]{color:#fff}.appbar button:hover{background:#ffffff1f}.appbar #syncB[data-s=warn]{color:#ffe08a}
-nav.tabs a{color:#d3efe1}nav.tabs a[aria-current=page]{color:#fff;border-color:#fff}
+nav.tabs a{color:var(--hs)}nav.tabs a[aria-current=page]{color:#fff;border-color:#fff}
 .appbar :focus-visible,nav.tabs :focus-visible{outline-color:#fff;outline-offset:-3px}
 body.pg .sheet .x.back{--p:max(5vw,16px);display:flex;width:calc(100% + 2*var(--p));height:48px;margin:-14px calc(-1*var(--p)) 14px;padding:0 var(--p);border-radius:0;background:var(--hd);color:#fff}
 }
-@media(min-width:1100px){nav.tabs .brand{background:var(--hd);color:#fff;border-radius:12px;padding:12px 14px;margin-bottom:12px}nav.tabs .brand small{color:#d3efe1}}
+@media(min-width:1100px){nav.tabs .brand{background:var(--hd);color:#fff;border-radius:12px;padding:12px 14px;margin-bottom:12px}nav.tabs .brand small{color:var(--hs)}}
 /* penanda mode demo, selalu terlihat */
 .demo{position:fixed;left:max(5vw,16px);bottom:calc(18px + env(safe-area-inset-bottom));z-index:18;display:flex;align-items:center;gap:4px;height:40px;padding-left:12px;border-radius:99px;background:#ffd34d;color:#1c1500;font-size:13px;box-shadow:0 4px 14px #0004}
 .demo b{font-weight:600}.demo button{height:40px;padding:0 14px 0 8px;border:0;background:none;color:inherit;font-weight:600;text-decoration:underline;cursor:pointer}body.pop .demo{display:none}
@@ -490,6 +502,9 @@ body.pg .sheet .x.back{--p:max(5vw,16px);display:flex;width:calc(100% + 2*var(--
 .si:hover{background:var(--mist)}.si span{flex:1}.si b{display:block;font-size:14px;font-weight:500;line-height:1.35}.si small{display:block;font-size:12px;line-height:1.35;color:var(--mut);overflow-wrap:anywhere}
 .si::after{content:"›";color:var(--mut);font-size:18px;line-height:1}.si.no::after{content:none}.si.del b{color:var(--red)}
 .so{padding:8px 12px 10px;border-top:1px solid var(--line)}.so:first-child{border-top:0}.so p{margin:0 0 6px;font-size:14px;font-weight:500}
+.wr{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}.wr button{display:grid;justify-items:center;align-content:center;gap:4px;min-height:56px;padding:5px 0;border:1px solid transparent;border-radius:10px;background:none;font-size:12px;line-height:1.2;cursor:pointer}
+.wr i{width:24px;height:24px;border-radius:99px;display:grid;place-items:center;box-shadow:0 0 0 1px var(--line)}.wr button[aria-pressed=true]{border-color:var(--g);background:var(--mist);font-weight:600}
+.wr button[aria-pressed=true] i::after{content:"";width:10px;height:5px;margin-top:-3px;border:solid #fff;border-width:0 0 2px 2px;transform:rotate(-45deg)}
 .so .seg{margin:0;grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr)}.so .seg button{padding:0 2px;font-size:12.5px;line-height:1.2}
 /* ukuran besar: ruang lebih sempit, jadi jarak ikon dirapatkan dan diagram di atas daftarnya */
 [data-gede] .pie{grid-template-columns:minmax(0,1fr);gap:4px}[data-gede] .pie .dn{margin-inline:auto}
@@ -636,7 +651,7 @@ function loRow(l){const left=loLeft(l),paid=loPaid(l),td=today(),pi=l.dir==="piu
   return`<button type="button" class="row" data-lo="${esc(l.id)}"><span class="c">${fmtS(l.d)}${l.due?"<br>janji "+fmtS(l.due):""}</span>${two(l.who,[l.inst&&"Cicilan "+loPays(l).length+"/"+l.inst.n,tag,left&&paid?"kembali "+Math.round(paid/l.amt*100)+"%":""])}<span class="amt ${pi?"in":"out"}">${rp(left||l.amt)}</span>${left&&paid?`<span class="mini"><i style="width:${paid/l.amt*100}%"></i></span>`:""}</button>`}
 function rLo(T){
   const lo=all("lo"),open=lo.filter(l=>loLeft(l)>0),np=open.filter(l=>l.dir==="piutang"),nu=open.filter(l=>l.dir==="utang");
-  $("#loSum").innerHTML=`<div><b class="num" style="color:var(--gd)">${nr(T.recv)}</b><span>Piutang · ${new Set(np.map(l=>l.who.toLowerCase())).size} orang</span></div><div><b class="num" style="color:var(--red)">${nr(T.owe)}</b><span>Utang · ${new Set(nu.map(l=>l.who.toLowerCase())).size} orang</span></div><div><b class="num">${nr(T.recv-T.owe)}</b><span>Selisih</span></div>`;
+  $("#loSum").innerHTML=`<div><b class="num" style="color:var(--ind)">${nr(T.recv)}</b><span>Piutang · ${new Set(np.map(l=>l.who.toLowerCase())).size} orang</span></div><div><b class="num" style="color:var(--red)">${nr(T.owe)}</b><span>Utang · ${new Set(nu.map(l=>l.who.toLowerCase())).size} orang</span></div><div><b class="num">${nr(T.recv-T.owe)}</b><span>Selisih</span></div>`;
   $$("[data-lf]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.lf===loFilter));
   const f=l=>!loFilter||l.dir===loFilter,td=today();
   const act=open.filter(f).sort((a,b)=>((b.due&&b.due<td)-(a.due&&a.due<td))||(a.due||"9").localeCompare(b.due||"9")||b.d.localeCompare(a.d));
@@ -660,7 +675,7 @@ function rAcc(T){const L=accs(true).filter(a=>!a.archived||accBal(a.id)),el=$("#
 function rBud(){const B=bud(),cats=Object.keys(B).filter(c=>B[c]>0),el=$("#budPanel");el.hidden=!cats.length;if(!cats.length)return;
   const rows=cats.map(c=>{const sp=spentCat(month,c);return{c,b:B[c],sp,r:sp/B[c]}}).sort((a,b)=>b.r-a.r);
   const tb=rows.reduce((s,x)=>s+x.b,0),ts=rows.reduce((s,x)=>s+x.sp,0);
-  const col=r=>r>1?"var(--red)":r>=.8?"#e8a33d":"var(--g)";
+  const col=r=>r>1?"var(--red)":r>=.8?"#e8a33d":"var(--in)";
   el.innerHTML=`<h3 style="display:flex;justify-content:space-between;gap:10px;align-items:baseline">Anggaran ${mLabel(month)}<a href="#" id="budMng" style="font-size:14px;color:var(--gd)">Atur</a></h3>
   <div class="bud tot"><span><b>Total</b></span><span class="num">${rp(ts)} / ${rp(tb)}</span><span class="tr"><i style="width:${Math.min(100,ts/tb*100)}%;background:${col(ts/tb)}"></i></span><small>${ts<=tb?"Sisa "+rp(tb-ts):"Lebih "+rp(ts-tb)}</small></div>
   ${rows.map(x=>`<div class="bud"><span>${esc(x.c)}</span><span class="num">${rp(x.sp)} / ${rp(x.b)}</span><span class="tr"><i style="width:${Math.min(100,x.r*100)}%;background:${col(x.r)}"></i></span><small${x.r>1?' style="color:var(--red)"':""}>${x.r>1?"Lebih "+rp(x.sp-x.b):"Sisa "+rp(x.b-x.sp)}${x.r>=.8&&x.r<=1?" · hampir habis":""}</small></div>`).join("")}`;
@@ -674,7 +689,7 @@ function rLap(){if(!$("#lpSum"))return;const y=year,D=lapData(y),cm=today().slic
   $("#yLabel").textContent="Tahun "+y;
   const I=D.M.reduce((s,x)=>s+x.i,0),O=D.M.reduce((s,x)=>s+x.o,0),act=D.M.filter(x=>x.i||x.o),n=Math.max(1,act.length);
   const big=D.M.reduce((a,b)=>b.o>a.o?b:a,D.M[0]);
-  $("#lpSum").innerHTML=`<div><b class="num" style="color:var(--gd)">${nr(I)}</b><span>Pemasukan</span><small>${nr(I/n)}/bulan</small></div><div><b class="num">${nr(O)}</b><span>Pengeluaran</span><small>${nr(O/n)}/bulan</small></div><div><b class="num"${I-O<0?' style="color:var(--red)"':""}>${nr(I-O)}</b><span>Selisih</span>${I?`<small>${nr(Math.round((I-O)/I*100))}% pemasukan</small>`:""}</div>${big.o?`<p class="tnote">Pengeluaran terbesar di bulan ${BULAN[+big.m.slice(5)-1]}</p>`:""}`;
+  $("#lpSum").innerHTML=`<div><b class="num" style="color:var(--ind)">${nr(I)}</b><span>Pemasukan</span><small>${nr(I/n)}/bulan</small></div><div><b class="num">${nr(O)}</b><span>Pengeluaran</span><small>${nr(O/n)}/bulan</small></div><div><b class="num"${I-O<0?' style="color:var(--red)"':""}>${nr(I-O)}</b><span>Selisih</span>${I?`<small>${nr(Math.round((I-O)/I*100))}% pemasukan</small>`:""}</div>${big.o?`<p class="tnote">Pengeluaran terbesar di bulan ${BULAN[+big.m.slice(5)-1]}</p>`:""}`;
   const mx=Math.max(1,...D.M.map(x=>Math.max(x.i,x.o)));
   $("#lpBars").innerHTML=D.M.map(x=>`<div class="mrow" title="${mLabel(x.m)}: masuk ${rp(x.i)}, keluar ${rp(x.o)}"><span>${BLN[+x.m.slice(5)-1]}</span><span class="two"><i style="width:${Math.max(x.i/mx*100,x.i?1:0)}%"></i><i class="o" style="width:${Math.max(x.o/mx*100,x.o?1:0)}%"></i></span></div>`).join("");
   $("#lpTab").innerHTML=`<thead><tr><th>Bulan</th><th>Masuk</th><th>Keluar</th><th>Selisih</th></tr></thead><tbody>${D.M.map(x=>`<tr><td>${BLN[+x.m.slice(5)-1]}</td><td>${x.i?nr(x.i):"–"}</td><td>${x.o?nr(x.o):"–"}</td><td${x.i-x.o<0?' style="color:var(--red)"':""}>${x.i||x.o?nr(x.i-x.o):"–"}</td></tr>`).join("")}</tbody><tfoot><tr><td>Total</td><td>${nr(I)}</td><td>${nr(O)}</td><td>${nr(I-O)}</td></tr><tr><td>Rata²</td><td>${nr(I/n)}</td><td>${nr(O/n)}</td><td>${nr((I-O)/n)}</td></tr></tfoot>`;
@@ -847,7 +862,7 @@ function rKat(){const K=katOf();if(!K)return;const out=K.t==="out",inK=t=>!t.x&&
   $("#ktList").innerHTML=txDays(list,daySums(list),true)||`<p class="empty">Tidak ada transaksi ${esc(K.c)} di ${mLabel(month)}.</p>`;markSel();
   const box=$("#ktChart"),W=Math.round(box.clientWidth),vs=ms.map(m=>sum[m]);if(!W)return;
   if(!vs.some(x=>x)){box.innerHTML="";return}
-  const tk=nwTicks(0,Math.max(...vs)),y1=tk[tk.length-1],H=150,pt=12,pb=28,pl=Math.max(...tk.map(t=>nwShort(t).length))*7+10,bw=(W-pl)/8,X=i=>pl+bw*(i+.5),Y=n=>pt+(H-pt-pb)*(1-n/y1),col=out?"var(--red)":"var(--g)";
+  const tk=nwTicks(0,Math.max(...vs)),y1=tk[tk.length-1],H=150,pt=12,pb=28,pl=Math.max(...tk.map(t=>nwShort(t).length))*7+10,bw=(W-pl)/8,X=i=>pl+bw*(i+.5),Y=n=>pt+(H-pt-pb)*(1-n/y1),col=out?"var(--red)":"var(--in)";
   box.innerHTML=`<svg viewBox="0 0 ${W} ${H}" role="group" aria-label="${esc(K.c)} per bulan, 8 bulan">${ms.map((m,i)=>`<g data-m="${m}" role="button" tabindex="0" aria-label="${mLabel(m)}: ${rp(vs[i])}"${m===month?' aria-current="true"':""}><rect x="${pl+bw*i}" y="0" width="${bw}" height="${H}" rx="8" fill="${m===month?"var(--mist)":"transparent"}"/><title>${mLabel(m)}: ${rp(vs[i])}</title><text x="${X(i)}" y="${H-9}" text-anchor="middle"${m===month?' class="on"':""}>${BLN[+m.slice(5)-1]}</text></g>`).join("")}<g pointer-events="none">${tk.map(t=>`<path d="M${pl} ${Y(t)}H${W}" stroke="var(--line)"/><text x="${pl-8}" y="${Y(t)+4}" text-anchor="end">${nwShort(t)}</text>`).join("")}<path d="M${vs.map((n,i)=>X(i)+" "+Y(n)).join("L")}" fill="none" stroke="${col}" stroke-width="2" stroke-linejoin="round"/>${vs.map((n,i)=>`<circle cx="${X(i)}" cy="${Y(n)}" r="${ms[i]===month?6:4}" fill="${col}" stroke="var(--bg)" stroke-width="2"/>`).join("")}</g></svg>`}
 // pencarian dan filter disembunyikan di balik ikon; selalu tampil selama masih dipakai
 let txQo=false,txFo=false;
@@ -869,7 +884,7 @@ function rAset(){
   const act=as.filter(a=>!a.sold),cost=act.reduce((s,a)=>s+a.cost,0),val=act.reduce((s,a)=>s+(a.val??a.cost),0);
   const gr=act.filter(a=>a.qty&&/emas/i.test(a.cat+" "+a.name)).reduce((s,a)=>s+a.qty,0);
   const gpd=S.get("goldprice")?.d;
-  const chg=$("#hChg");chg.textContent=(val>cost?"+":"")+nr(val-cost);chg.style.color=val<cost?"var(--red)":val>cost?"var(--gd)":"";
+  const chg=$("#hChg");chg.textContent=(val>cost?"+":"")+nr(val-cost);chg.style.color=val<cost?"var(--red)":val>cost?"var(--ind)":"";
   $("#asSum").hidden=!act.length;$("#asSum").textContent=[cost!==val&&"Harga perolehan "+rp(cost),gr&&(gpd?"Harga emas per "+fmtD(gpd):"Harga emas belum diisi")].filter(Boolean).join(" · ");
   const by={};act.forEach(a=>by[a.cat]=(by[a.cat]||0)+(a.val??a.cost));
   const asRow=a=>{const v=a.val??a.cost,ch=v-a.cost;return`<button type="button" class="row" data-as="${esc(a.id)}">${two(a.name,[fmtS(a.d),a.qty&&g(a.qty),ch&&a.cost?(ch<0?[`−${Math.abs(Math.round(ch/a.cost*100))}%`,true]:`+${Math.round(ch/a.cost*100)}%`):"",crLoan(a)&&(I=>I.left?["Cicilan "+I.done+"/"+I.n,true]:"Cicilan lunas")(instInfo(crLoan(a)))])}<span class="amt">${rp(v)}</span></button>`};
@@ -1295,7 +1310,7 @@ function setForm(){pageNext=true;
   const pick=(k,d,t,L)=>`<div class="so"><p id="so-${k}">${t}</p><div class="seg" role="group" aria-labelledby="so-${k}">${L.map(([v,n])=>`<button type="button" data-tk="${k}" data-tv="${v}" aria-pressed="${TAMPIL.get(k,d)===v}">${n}</button>`).join("")}</div></div>`;
   open(`<h3 id="setMain">Pengaturan</h3>
   <p class="sh" style="margin-top:0">Tampilan di perangkat ini</p>
-  <div class="sg">${pick("tema","auto","Warna",[["auto","Ikut perangkat"],["light","Terang"],["dark","Gelap"]])}${pick("ukuran","normal","Ukuran tulisan",[["kecil","Kecil"],["normal","Normal"],["besar","Besar"],["terbesar","Terbesar"]])}</div>
+  <div class="sg">${pick("tema","auto","Mode",[["auto","Ikut perangkat"],["light","Terang"],["dark","Gelap"]])}<div class="so"><p id="so-warna">Tema warna</p><div class="wr" role="group" aria-labelledby="so-warna">${Object.entries(TAMPIL.WARNA).map(([v,[n,c]])=>`<button type="button" data-tk="warna" data-tv="${v}" aria-pressed="${TAMPIL.get("warna","hijau")===v}"><i style="background:${c}"></i>${n}</button>`).join("")}</div></div>${pick("ukuran","normal","Ukuran tulisan",[["kecil","Kecil"],["normal","Normal"],["besar","Besar"],["terbesar","Terbesar"]])}</div>
   <p class="sh">Pencatatan</p>
   <div class="sg">${item("accGo","Akun",accs().length+" akun aktif · total saldo "+rp(totals().saldo))}${item("catGo","Kategori",catOut().length+" pengeluaran · "+catIn().length+" pemasukan · "+catAs().length+" jenis aset")}${item("budGo","Anggaran bulanan",Bn.length?Bn.length+" kategori dibatasi · total "+rp(Bn.reduce((s,x)=>s+x,0)):"Belum diatur")}${item("fvGo","Transaksi favorit",nF?nF+" favorit tersimpan":"Belum ada")}</div>
   ${U?`<p class="sh">Akun Google</p><div class="sg">${item("usGo",U.t,U.s)}</div>`:""}
