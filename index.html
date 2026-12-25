@@ -18,6 +18,8 @@ window.TAMPIL={get(k,d){try{return localStorage.getItem("bukukas."+k)||d}catch(e
   r.style.zoom=z===1?"":z;r.toggleAttribute("data-gede",z>1);r.style.setProperty("--z",z);
   document.querySelectorAll("meta[name=theme-color]").forEach((m,i)=>m.content=(t==="light"||t==="dark"?t==="dark":i===1)?"#07130d":"#ffffff")}};
 TAMPIL.pakai();
+/* mode demo: hanya untuk tab ini, berakhir saat aplikasi ditutup */
+window.DEMO=(()=>{try{return sessionStorage.getItem("bukukas.demo")==="1"}catch(e){return false}})();
 </script>
 <script src="config.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -466,6 +468,11 @@ table.rtab,.rtab thead th{font-size:12.5px}.rtab th,.rtab td{padding:5px 6px}@me
 .sheet .box{margin-top:10px!important;margin-bottom:10px!important}.sheet .box .note{margin:2px 0 8px!important}
 .ck .ib{width:36px;height:40px;font-size:16px}.pay{font-size:13px;padding:2px 4px 2px 10px}.pay .ib{height:38px;width:38px}
 .aci{min-height:38px;padding:5px 10px;font-size:13px}.toast{font-size:13.5px;padding:7px 14px}
+/* penanda mode demo, selalu terlihat */
+.demo{position:fixed;left:max(5vw,16px);bottom:calc(18px + env(safe-area-inset-bottom));z-index:18;display:flex;align-items:center;gap:4px;height:40px;padding-left:12px;border-radius:99px;background:#ffd34d;color:#1c1500;font-size:13px;box-shadow:0 4px 14px #0004}
+.demo b{font-weight:600}.demo button{height:40px;padding:0 14px 0 8px;border:0;background:none;color:inherit;font-weight:600;text-decoration:underline;cursor:pointer}body.pop .demo{display:none}
+@media(max-width:480px){[data-gede] .demo{font-size:11px;padding-left:10px;gap:0}[data-gede] .demo button{padding:0 10px 0 6px}}
+@media(min-width:1100px){.demo{left:256px}body.pop .demo{display:flex}}
 /* halaman Pengaturan: kelompok berisi baris menu */
 .sh{font-size:12px;font-weight:600;color:var(--mut);margin:16px 2px 5px}
 .sg{border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--card)}
@@ -515,14 +522,14 @@ const catOut=()=>cfg().out||DEF_OUT,catIn=()=>cfg().in||DEF_IN,catAs=()=>cfg().a
 
 /* ---------- penyimpanan ---------- */
 const LS="bukukas.v1";
-function lsLoad(){try{const o=JSON.parse(localStorage.getItem(LS)||"{}");S=new Map(Object.entries(o))}catch(e){}}
-let lsT=null;function lsSave(){clearTimeout(lsT);lsT=setTimeout(()=>{try{localStorage.setItem(LS,JSON.stringify(Object.fromEntries(S)))}catch(e){toast("Penyimpanan perangkat penuh",false)}},150)}
+function lsLoad(){if(DEMO)return;try{const o=JSON.parse(localStorage.getItem(LS)||"{}");S=new Map(Object.entries(o))}catch(e){}}
+let lsT=null;function lsSave(){if(DEMO)return;clearTimeout(lsT);lsT=setTimeout(()=>{try{localStorage.setItem(LS,JSON.stringify(Object.fromEntries(S)))}catch(e){toast("Penyimpanan perangkat penuh",false)}},150)}
 let chain=Promise.resolve();
 function put(id,o){if(col&&window.__byEmail&&window.__byEmail())o={...o,by:window.__byEmail()};S.set(id,{...o,id});if(col){const body={...o,id};chain=chain.then(()=>col.doc(id).set(body)).catch(onErr)}else lsSave()}
 function del(id){S.delete(id);if(col){chain=chain.then(()=>col.doc(id).delete()).catch(onErr)}else lsSave()}
 function onErr(e){toast(e&&e.code==="quota_exceeded"?"Penyimpanan penuh, hapus data lama":"Gagal menyimpan, coba lagi",false)}
 // ikon awan: ok = tersimpan, busy = sedang berjalan, warn = perlu diketahui (tulisannya ikut tampil)
-function setSync(t){$("#sync").textContent=/belum masuk/.test(t)?"Belum masuk":t;const b=$("#syncB");b.dataset.s=/^Tersimpan di awan/.test(t)?"ok":/^(Memuat|Menyambungkan|Menyimpan)/.test(t)?"busy":"warn";b.setAttribute("aria-label","Status penyimpanan: "+t);b.title=t;const s2=$("#sync2");if(s2)s2.textContent=t}
+function setSync(t){$("#sync").textContent=/belum masuk/.test(t)?"Belum masuk":/^Mode demo/.test(t)?"Mode demo":t;const b=$("#syncB");b.dataset.s=/^Tersimpan di awan/.test(t)?"ok":/^(Memuat|Menyambungkan|Menyimpan)/.test(t)?"busy":"warn";b.setAttribute("aria-label","Status penyimpanan: "+t);b.title=t;const s2=$("#sync2");if(s2)s2.textContent=t}
 
 /* ---------- perhitungan ---------- */
 function totals(){
@@ -547,10 +554,10 @@ function accs(withArch){let L=all("ac");if(!S.get("ac_default")&&(!L.length||all
 const accOf=t=>t.acc||"ac_default";
 function accName(id){const a=S.get(id);return a?a.name:id==="ac_default"?"Tunai":"(akun terhapus)"}
 function accBal(id){const a=S.get(id);let b=a?.init||0;for(const t of all("tx")){if(t.t==="tf"){if(t.acc===id)b-=t.amt;if(t.acc2===id)b+=t.amt;continue}if(t.nc)continue;if(accOf(t)===id)b+=t.t==="in"?t.amt:-t.amt}return b}
-function defAcc(){let p=null;try{p=localStorage.getItem("bukukas.acc")}catch(e){}const L=accs();return(L.find(a=>a.id===p)||L[0]).id}
+function defAcc(){let p=null;try{p=DEMO?null:localStorage.getItem("bukukas.acc")}catch(e){}const L=accs();return(L.find(a=>a.id===p)||L[0]).id}
 function accOpts(v){const L=accs(),cur=v||defAcc(),extra=v&&!L.some(a=>a.id===v)?[{id:v,name:accName(v)}]:[];return L.concat(extra).map(a=>`<option value="${esc(a.id)}"${a.id===cur?" selected":""}>${esc(a.name)}</option>`).join("")}
 const accSel=(id,v,label="Akun")=>`<div class="f"><label for="${id}">${label}</label><select id="${id}">${accOpts(v)}</select></div>`;
-const rememberAcc=id=>{try{localStorage.setItem("bukukas.acc",id)}catch(e){}};
+const rememberAcc=id=>{if(DEMO)return;try{localStorage.setItem("bukukas.acc",id)}catch(e){}};
 /* --- anggaran --- */
 const bud=()=>S.get("budget")?.m||{};
 function spentCat(m,cat,skipId){return all("tx").reduce((s,t)=>s+(!t.x&&t.t==="out"&&t.cat===cat&&t.id!==skipId&&t.d.startsWith(m)?t.amt:0),0)}
@@ -1207,7 +1214,7 @@ function wipeForm(){pageNext=document.body.classList.contains("pg")||location.ha
     const btn=$("#wOk"),N=ids.length,prog=n=>btn.textContent="Menghapus… "+n+"/"+N;
     if(window.bulkDel&&col){try{await window.bulkDel(ids,prog)}catch(x){btn.disabled=false;btn.textContent="Hapus permanen";toast("Gagal menghapus: "+(x.code||x.message)+". Coba lagi.",false);return}}
     else{let n=0;for(const id of ids){del(id);if(++n%200===0){prog(n);try{await chain}catch(x){}}}try{await chain}catch(x){}}
-    try{localStorage.removeItem(LS)}catch(x){}
+    if(!DEMO)try{localStorage.removeItem(LS)}catch(x){}
     undoFn=null;lastDel=null;close();month=today().slice(0,7);location.hash="ringkasan";render();toast(n+" catatan dihapus",false)};
 }
 function accList(){pageNext=document.body.classList.contains("pg")||location.hash==="#pengaturan";
@@ -1282,11 +1289,14 @@ function setForm(){pageNext=true;
   <p class="sh">Pencatatan</p>
   <div class="sg">${item("accGo","Akun",accs().length+" akun aktif · total saldo "+rp(totals().saldo))}${item("catGo","Kategori",catOut().length+" pengeluaran · "+catIn().length+" pemasukan · "+catAs().length+" jenis aset")}${item("budGo","Anggaran bulanan",Bn.length?Bn.length+" kategori dibatasi · total "+rp(Bn.reduce((s,x)=>s+x,0)):"Belum diatur")}${item("fvGo","Transaksi favorit",nF?nF+" favorit tersimpan":"Belum ada")}</div>
   ${U?`<p class="sh">Akun Google</p><div class="sg">${item("usGo",U.t,U.s)}</div>`:""}
-  <p class="sh">Data</p>
-  <div class="sg">${item("bkDl","Unduh cadangan","Semua data sebagai file .json","no")}${item("bkCopy","Salin cadangan","Semua data sebagai teks","no")}${item("bkRestore","Pulihkan dari cadangan")}${item("wipeGo","Hapus semua data","","del")}</div>`);
+  <p class="sh">Mode demo</p>
+  <div class="sg">${DEMO?item("dmGo","Keluar dari mode demo","Kembali ke data asli Anda"):item("dmGo","Coba mode demo","Data contoh 2020–2026. Data asli Anda tidak berubah.")}</div>
+  ${DEMO?"":`<p class="sh">Data</p>
+  <div class="sg">${item("bkDl","Unduh cadangan","Semua data sebagai file .json","no")}${item("bkCopy","Salin cadangan","Semua data sebagai teks","no")}${item("bkRestore","Pulihkan dari cadangan")}${item("wipeGo","Hapus semua data","","del")}</div>`}`);
   pgUp=true;
   $$("[data-tk]").forEach(b=>b.onclick=()=>{TAMPIL.set(b.dataset.tk,b.dataset.tv);$$(`[data-tk=${b.dataset.tk}]`).forEach(x=>x.setAttribute("aria-pressed",x===b))});
   $("#accGo").onclick=accList;$("#catGo").onclick=()=>catForm();$("#budGo").onclick=budForm;$("#fvGo").onclick=favList;if(U)$("#usGo").onclick=U.go;
+  $("#dmGo").onclick=DEMO?()=>demoSet(false):demoOn;if(DEMO)return;
   $("#bkCopy").onclick=copyBackup;$("#bkRestore").onclick=restoreForm;$("#wipeGo").onclick=wipeForm;
   $("#bkDl").onclick=()=>{const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([backupText()],{type:"application/json"}));a.download="bukukas-cadangan-"+today()+".json";document.body.append(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000);toast("Cadangan diunduh",false)};
 }
@@ -1391,10 +1401,19 @@ function route(){if(location.hash==="#pengaturan"){if(!document.body.classList.c
 window.addEventListener("hashchange",route);
 
 /* ---------- mulai ---------- */
-route();lsLoad();render();setSync("Di perangkat ini");
+route();lsLoad();render();setSync(DEMO?"Mode demo · data contoh":"Di perangkat ini");
+/* ---------- mode demo: data contoh di memori saja; Firebase dan penyimpanan perangkat tidak disentuh ---------- */
+function demoSet(on){try{on?sessionStorage.setItem("bukukas.demo","1"):sessionStorage.removeItem("bukukas.demo")}catch(e){toast("Mode demo tidak didukung browser ini",false);return}
+  history.replaceState(null,"","#ringkasan");location.reload()}
+async function demoOn(){let ok=false;await Promise.race([chain.then(()=>ok=true),new Promise(r=>setTimeout(r,3000))]);
+  if(!ok){toast("Catatan terakhir belum tersimpan di awan. Coba lagi saat tersambung.",false);return}
+  setTimeout(()=>demoSet(true),200)}
+if(DEMO){const b=document.createElement("div");b.className="demo";b.innerHTML='<b>Mode demo</b><button type="button">Keluar</button>';b.lastChild.onclick=()=>demoSet(false);document.body.append(b);
+  if(month>"2026-12"){month="2026-12"}
+  loadJS("demo.js").then(()=>{S=new Map(Object.entries(demoData()));render()}).catch(()=>toast("Data contoh gagal dimuat. Periksa sambungan, lalu muat ulang.",false))}
 /* ---------- penyimpanan: Firebase (bila diatur di config.js) atau perangkat ini ---------- */
 let unsub=null,fbUser=null;
-const FB=window.FIREBASE_CONFIG||{},useFB=!!(FB.apiKey&&FB.projectId);
+const FB=window.FIREBASE_CONFIG||{},useFB=!DEMO&&!!(FB.apiKey&&FB.projectId);
 function loadJS(src){return new Promise((ok,no)=>{const s=document.createElement("script");s.src=src;s.onload=ok;s.onerror=no;document.head.append(s)})}
 function loginBanner(show){const box=$("#inbox");box.querySelector(".login")?.remove();if(!show)return;
   const d=document.createElement("div");d.className="inb login";const sp=document.createElement("span");sp.textContent="Data hanya di perangkat ini. Masuk agar tersimpan di awan.";

@@ -53,6 +53,10 @@ Kalau nama domain Vercel diganti, ulangi langkah ini dan langkah Authorized doma
 
 Di **Pengaturan**, bagian paling atas mengatur warna (**Ikut perangkat**, **Terang**, **Gelap**) dan **Ukuran tulisan** (Kecil, Normal, Besar, Terbesar). Pilihan ini tersimpan di perangkat masing-masing, jadi tidak mengubah tampilan pengguna lain di buku yang sama.
 
+## Mode demo
+
+**Pengaturan → Coba mode demo** menampilkan data karangan dari 1 Januari 2020 sampai 31 Desember 2026 (dibuat oleh `demo.js`). Selama mode demo, aplikasi tidak menyambung ke Firebase dan tidak menulis ke penyimpanan perangkat, jadi data asli tidak berubah. Perubahan yang dicoba di mode demo hilang saat halaman dimuat ulang. Keluar lewat tombol kuning **Mode demo · Keluar**, atau tutup aplikasinya.
+
 ## Akun dan transfer
 
 Akun adalah tempat saldo disimpan, misalnya Tunai, rekening BRI, atau DANA. Akun diatur di **Pengaturan → Akun**, berisi nama, jenis, dan saldo awal. Akun yang sudah dipakai transaksi tidak bisa dihapus, tetapi bisa diarsipkan.
