@@ -49,9 +49,13 @@ Kalau nama domain Vercel diganti, ulangi langkah ini dan langkah Authorized doma
 
 > Jangan commit file cadangan ke repositori, karena berisi data keuangan pribadi. Pola nama `cadangan*.json` dan `bukukas-cadangan-*.json` sudah diabaikan lewat `.gitignore`.
 
+## Tampilan
+
+Di **Pengaturan**, bagian paling atas mengatur warna (**Ikut perangkat**, **Terang**, **Gelap**) dan **Ukuran tulisan** (Kecil, Normal, Besar, Terbesar). Pilihan ini tersimpan di perangkat masing-masing, jadi tidak mengubah tampilan pengguna lain di buku yang sama.
+
 ## Akun dan transfer
 
-Akun adalah tempat saldo disimpan, misalnya Tunai, rekening BRI, atau DANA. Akun diatur di **Pengaturan → Akun → Kelola akun**, berisi nama, jenis, dan saldo awal. Akun yang sudah dipakai transaksi tidak bisa dihapus, tetapi bisa diarsipkan.
+Akun adalah tempat saldo disimpan, misalnya Tunai, rekening BRI, atau DANA. Akun diatur di **Pengaturan → Akun**, berisi nama, jenis, dan saldo awal. Akun yang sudah dipakai transaksi tidak bisa dihapus, tetapi bisa diarsipkan.
 
 - Setiap pemasukan dan pengeluaran dicatat ke satu akun.
 - **Transfer** memindahkan saldo antarakun dan tidak dihitung sebagai pemasukan atau pengeluaran.
@@ -87,7 +91,7 @@ Saat mencatat **pengeluaran** atau **transfer**, centang **Ada biaya transfer**,
 
 ## 5. Berbagi buku kas dengan pengguna lain (misalnya pasangan)
 
-1. Buka **Pengaturan**, lalu gulir ke **Pengguna buku ini**.
+1. Buka **Pengaturan → Pengguna buku ini**.
 2. Ketik email Google pasangan Anda, lalu tekan **Tambah**.
 3. Pasangan membuka alamat aplikasi yang sama dan tekan **Masuk dengan Google** dengan email tersebut. Buku bersama akan langsung terbuka.
 
