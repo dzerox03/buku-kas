@@ -1429,8 +1429,13 @@ function loginBanner(show){const box=$("#inbox");box.querySelector(".login")?.re
   const d=document.createElement("div");d.className="inb login";const sp=document.createElement("span");sp.textContent="Data hanya di perangkat ini. Masuk agar tersimpan di awan.";
   const b=document.createElement("button");b.className="btn p";b.type="button";b.textContent="Masuk Google";b.onclick=signIn;d.append(sp,b);box.prepend(d)}
 async function signIn(){const pr=new firebase.auth.GoogleAuthProvider();pr.setCustomParameters({prompt:"select_account"});
-  if(matchMedia("(any-pointer:coarse)").matches){setSync("Mengalihkan ke Google…");return firebase.auth().signInWithRedirect(pr).catch(e=>toast("Gagal masuk: "+(e.code||e.message),false))}
-  try{await firebase.auth().signInWithPopup(pr)}catch(e){if(e&&/popup|operation-not-supported/i.test(e.code||""))firebase.auth().signInWithRedirect(pr);else toast("Gagal masuk: "+(e.code||e.message||e),false)}}
+  // Pengalihan hanya jalan bila login lewat domain sendiri (Vercel). Di github.io dan lainnya selalu pakai jendela popup.
+  const viaSelf=FB.authDomain===location.host;
+  if(viaSelf&&matchMedia("(any-pointer:coarse)").matches){setSync("Mengalihkan ke Google…");return firebase.auth().signInWithRedirect(pr).catch(e=>toast("Gagal masuk: "+(e.code||e.message),false))}
+  try{await firebase.auth().signInWithPopup(pr)}catch(e){const c=e&&e.code||"";if(/popup-closed|cancelled-popup/.test(c)&&!viaSelf)toast("Masuk dibatalkan",false);
+    else if(/popup-blocked/.test(c)&&!viaSelf)toast("Jendela Google diblokir browser. Izinkan popup untuk alamat ini, lalu coba lagi.",false);
+    else if(/unauthorized-domain/.test(c))toast("Alamat "+location.hostname+" belum diizinkan di Firebase (Authorized domains).",false);
+    else if(viaSelf&&/popup|operation-not-supported/i.test(c))firebase.auth().signInWithRedirect(pr);else toast("Gagal masuk: "+(e.code||e.message||e),false)}}
 /* ---------- buku bersama: beberapa pengguna berbagi satu buku kas ---------- */
 let fs=null,book=null,books=[],unsubBooks=null,unsubBook=null;
 const myEmail=()=>(fbUser?.email||"").toLowerCase();

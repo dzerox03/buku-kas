@@ -41,6 +41,13 @@ Tambahkan juga alamat pengalihan login di Google Cloud. Browser modern memblokir
 
 Kalau nama domain Vercel diganti, ulangi langkah ini dan langkah Authorized domains di atas untuk domain yang baru.
 
+## 3b. Pakai GitHub Pages (github.io)
+
+1. Repo harus publik. Buka **Settings → Pages**, pilih **Deploy from a branch**, cabang `main`, folder `/ (root)`, lalu **Save**.
+2. Di Firebase, buka **Authentication → Settings → Authorized domains → Add domain**, lalu isi `<nama-github>.github.io`.
+
+Di github.io, login Google dibuka lewat jendela popup dan memakai domain bawaan Firebase, jadi alamat pengalihan di Google Cloud tidak perlu ditambah. Data di awan sama di kedua alamat, tetapi data yang belum masuk akun hanya ada di browser dan alamat tempat data itu dibuat.
+
 ## 4. Pindahkan data dari versi Claude
 
 1. Di versi Claude, buka **Kategori → Cadangan data → Salin cadangan**, lalu simpan teksnya.
