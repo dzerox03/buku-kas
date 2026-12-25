@@ -65,6 +65,10 @@ Akun adalah tempat saldo disimpan, misalnya Tunai, rekening BRI, atau DANA. Akun
 - **Harga emas:** di tab **Aset**, tekan **Harga emas**, lalu isi harga per gram per jenis emas (Antam, Galeri24, 24K, 375, digital). Nilai semua aset emas dihitung ulang dari beratnya.
 - **Laporan tahunan:** buka tab **Laporan** untuk melihat tren per bulan, tabel, kategori terbesar, dan perbandingan dengan tahun lalu. Laporan bisa diekspor ke Excel (.csv) atau dicetak dan disimpan sebagai PDF.
 
+## Transaksi per kategori
+
+Di **Ringkasan**, ketuk kategori di diagram atau daftar rincian pengeluaran dan pemasukan. Halaman kategori menampilkan total bulan itu, grafik 8 bulan (ketuk bulannya untuk berpindah), dan transaksinya per tanggal. Ketuk transaksi untuk mengubahnya.
+
 ## Grafik kekayaan bersih
 
 Buka tab **Laporan**, atau ketuk **Kekayaan bersih** di bagian hijau. Grafiknya menampilkan 1 tahun, 3 tahun, atau semua bulan. Ketuk Kas, Emas, Aset lain, Piutang, atau Utang untuk melihat grafiknya sendiri-sendiri, dan geser jari di grafik untuk membaca nilai tiap bulan.
