@@ -140,7 +140,6 @@ h2{font-size:20px;margin:24px 0 10px}
 .tag{display:inline-block;font-size:12px;padding:1px 8px;border-radius:99px;background:var(--mist);color:var(--gd);margin-left:6px;font-weight:500}
 .tag.warn{background:light-dark(#fdecea,#3a1612);color:var(--red)}
 .daygrp{font-size:13px;color:var(--mut);padding:12px 4px 2px;font-weight:600}
-#txSum{display:block;margin-bottom:10px}
 .tsum{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));text-align:center;border-block:1px solid var(--line);padding:10px 0}
 .tsum span{display:block;font-size:13px;color:var(--mut)}
 .tsum b{font-family:"Space Grotesk",sans-serif;font-size:clamp(15px,3.6vw,19px);color:var(--ink)}.tsum b.in{color:var(--gd)}
@@ -152,7 +151,7 @@ h2{font-size:20px;margin:24px 0 10px}
 .fchip b{font-weight:600;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.fchip span{font-size:12px;color:var(--mut);white-space:nowrap}
 .fchip.in span{color:var(--gd)}.fchip:active{transform:scale(.97)}.fchip.add{place-content:center;color:var(--gd);font-weight:600;border-style:dashed}
 .fchip.mini{min-height:40px;padding:4px 12px}
-.monthbar{flex-wrap:wrap}.seg.tmode{margin:0 0 0 auto;grid-template-columns:1fr 1fr;width:auto}.seg.tmode button{padding:0 14px;min-height:40px}
+.monthbar{flex-wrap:wrap}
 .cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));border-top:1px solid var(--line);border-left:1px solid var(--line);margin-bottom:12px}
 .cal .hd{font-size:12px;font-weight:600;color:var(--mut);text-align:center;padding:6px 0;border-right:1px solid var(--line);border-bottom:1px solid var(--line)}
 .cal .hd.sun,.cal .cd.sun .dt{color:var(--red)}.cal .hd.sat,.cal .cd.sat .dt{color:#2f6fdf}
@@ -205,19 +204,43 @@ body.pg #openCats2{background:var(--mist);border-color:var(--g)}
 .sumline{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:14px;color:var(--mut);margin:4px 0 14px}
 .sumline b{color:var(--ink)}
 </style>
+<style>
+/* tab Transaksi yang padat: baris bulan + ikon, ringkasan tipis, dua baris teks per transaksi */
+nav.tabs .in{scrollbar-width:none}nav.tabs .in::-webkit-scrollbar{display:none}
+.txbar{gap:0;margin:-12px 0 4px;flex-wrap:nowrap}.txbar b{font-size:17px;min-width:5.2em;white-space:nowrap}
+.txbar .ib{border:0;background:none;font-size:22px;color:inherit;flex:none}.txbar .mprev{margin-left:-14px}
+.txbar .ti{display:inline-grid;place-items:center;border-radius:10px}.txbar .ti:hover{background:var(--mist)}.txbar .ti[aria-pressed=true]{background:var(--mist);color:var(--gd)}
+.txbar .sp{flex:1}.txbar .ti:last-child{margin-right:-10px}
+#v-transaksi .tools{margin:4px 0 8px}#v-transaksi .tools>*{height:42px}#txFil select{flex:1 1 130px}
+#txSum{margin:0 0 2px}#txSum .tsum{padding:5px 0 6px}#txSum .tsum span{font-size:12px;line-height:1.3}#txSum .tsum b{font-size:15px;line-height:1.3;display:block}.tsum b.out{color:var(--red)}
+#txNote{margin:14px 0 0}
+.cx .dg{padding:4px 2px;gap:6px}.cx .dg .dn{font-size:20px}.cx .dg .wd{font-size:11px;padding:1px 5px}.cx .dg .my{font-size:12px}
+.cx .dg .di,.cx .dg .do{font-size:13px}.cx .dg .do{min-width:6.6em;color:var(--red)}
+.cx .dgap{height:7px}
+@media(max-width:1099px){.appbar{padding-top:2px}.appbar h1{font-size:17px}nav.tabs a{font-size:14px;padding:10px 9px}button.fab{height:48px;padding:0 18px;font-size:15px}main{padding-top:16px}}
+.cx.tl .row,.cx.tl .dg+.row{padding:4px 2px;gap:0 10px;grid-template-columns:minmax(0,clamp(76px,20vw,150px)) minmax(0,1fr) auto}
+.cx.tl .row .c{font-size:11.5px;line-height:1.25}
+.cx.tl .row .t{display:block;font-size:14px;line-height:1.35;font-weight:500}.cx .t .n,.cx .t small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cx .t small{font-size:12px;font-weight:400;color:var(--mut)}
+.cx.tl .row .amt{font-size:14px}.cx .amt.out{color:var(--red)}.cx .amt.lo{color:var(--ink)}
+.cx.tl .row.fee{min-height:30px;padding:0 2px 5px}.cx.tl .row.fee .t{font-size:13px;font-weight:400}.cx.tl .row.fee .amt{font-size:13px;color:var(--mut)}
+</style>
 <section id="v-transaksi" hidden>
-  <div class="monthbar"><button class="ib mprev" aria-label="Bulan sebelumnya">‹</button><b class="mlabel"></b><button class="ib mnext" aria-label="Bulan berikutnya">›</button>
-    <div class="seg tmode" role="group" aria-label="Tampilan"><button type="button" data-tm="list">Daftar</button><button type="button" data-tm="cal">Kalender</button></div></div>
-  <div class="favbar" hidden></div>
-  <div id="calView" hidden></div>
-  <div class="tools">
-    <input id="q" type="search" placeholder="Cari catatan atau kategori">
-    <select id="fType" aria-label="Jenis"><option value="">Semua</option><option value="in">Pemasukan</option><option value="out">Pengeluaran</option><option value="tf">Transfer</option></select>
+  <div class="monthbar txbar"><button class="ib mprev" aria-label="Bulan sebelumnya">‹</button><b class="mshort"></b><button class="ib mnext" aria-label="Bulan berikutnya">›</button><span class="sp"></span>
+    <button type="button" class="ib ti" id="tCal" aria-label="Tampilan kalender" title="Tampilan kalender"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M8.5 3v4M15.5 3v4"/></svg></button>
+    <button type="button" class="ib ti" id="tQ" aria-label="Cari" title="Cari"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L20.5 20.5"/></svg></button>
+    <button type="button" class="ib ti" id="tF" aria-label="Filter dan salin CSV" title="Filter dan salin CSV"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M4 4.5h16l-6.2 7.6V19l-3.6-2v-4.9z"/></svg></button></div>
+  <div class="tools" id="txQ" hidden><input id="q" type="search" placeholder="Cari catatan atau kategori" aria-label="Cari catatan atau kategori"></div>
+  <div class="tools" id="txFil" hidden>
+    <select id="fType" aria-label="Jenis"><option value="">Semua jenis</option><option value="in">Pemasukan</option><option value="out">Pengeluaran</option><option value="tf">Transfer</option></select>
     <select id="fAcc" aria-label="Akun"></select>
     <button class="ib" id="copyCsv" style="width:auto;padding:0 14px;font-size:15px">Salin CSV</button>
   </div>
-  <div class="sumline" id="txSum"></div>
-  <div class="list tl" id="txList"></div>
+  <div class="favbar" hidden></div>
+  <div id="txSum"></div>
+  <div id="calView" hidden></div>
+  <div class="list tl cx" id="txList"></div>
+  <div class="tnote" id="txNote"></div>
 </section>
 
 <style>
@@ -271,7 +294,7 @@ body.pg #openCats2{background:var(--mist);border-color:var(--g)}
   <div class="monthbar"><button class="ib mprev" aria-label="Bulan sebelumnya">‹</button><b class="mlabel"></b><button class="ib mnext" aria-label="Bulan berikutnya">›</button></div>
   <div class="num nwbig" id="ktVal"></div><div class="note" id="ktSub" style="margin:2px 0 0"></div>
   <div id="ktChart"></div>
-  <div class="list tl" id="ktList"></div>
+  <div class="list tl cx" id="ktList"></div>
 </section>
 
 <style>
@@ -487,7 +510,7 @@ function render(){
   const T=totals();
   $("#hIn").textContent=rp(T.mi);$("#hOut").textContent=rp(T.mo);
   $("#hAset").textContent=rp(T.aset);$("#hNet").textContent=rp(T.net);
-  $$(".mlabel").forEach(e=>e.textContent=mLabel(month));setTimeout(markSel);
+  $$(".mlabel").forEach(e=>e.textContent=mLabel(month));$(".mshort").textContent=nwMl(month);setTimeout(markSel);
   rFav();rAcc(T);rBud();rLap();rNw();nwSave();rKat();rRingkasan(T);rTx();rRt();rLo(T);rAset();rPlan(T);
 }
 function rRingkasan(T){
@@ -706,7 +729,7 @@ function favForm(f){pageNext=true;
     put(f.id,o);render();favList();toast("Favorit disimpan",false)}}
 /* --- kalender --- */
 let txMode=(()=>{try{return localStorage.getItem("bukukas.txmode")||"list"}catch(e){return"list"}})(),selDay=null;
-function rCal(list){const el=$("#calView");el.hidden=txMode!=="cal";$$("[data-tm]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.tm===txMode));if(txMode!=="cal")return;
+function rCal(list){const el=$("#calView");el.hidden=txMode!=="cal";$("#tCal").setAttribute("aria-pressed",txMode==="cal");if(txMode!=="cal")return;
   const[y,m]=month.split("-").map(Number),first=new Date(y,m-1,1),days=new Date(y,m,0).getDate(),lead=(first.getDay()+6)%7,td=today(),D={};
   list.forEach(t=>{if(t.x)return;const x=D[t.d]||(D[t.d]={i:0,o:0});t.t==="in"?x.i+=t.amt:x.o+=t.amt});
   if(!selDay||!selDay.startsWith(month))selDay=td.startsWith(month)?td:null;
@@ -719,12 +742,15 @@ function rCal(list){const el=$("#calView");el.hidden=txMode!=="cal";$$("[data-tm
   el.querySelectorAll("[data-day]").forEach(b=>b.onclick=()=>{selDay=b.dataset.day;rTx()})}
 const HARI=["Min","Sen","Sel","Rab","Kam","Jum","Sab"];
 function daySums(list){const day={};list.forEach(t=>{const d=day[t.d]||(day[t.d]={i:0,o:0});if(!t.x)t.t==="in"?d.i+=t.amt:d.o+=t.amt});return day}
-// daftar transaksi per tanggal; inCat: di halaman kategori, kolom kiri berisi akun karena kategorinya sudah jelas
+// baris kedua tiap transaksi: akun (atau asal → tujuan), lalu penanda
+function txSub(t){const ac=accName(accOf(t)),who=t.dbId&&S.get(t.dbId)?.who,a=t.t==="tf"?accName(t.acc)+" → "+accName(t.acc2):who&&!t.mg?(t.t==="out"?(t.nc?"Non-kas":ac)+" → "+who:who+" → "+(t.nc?"Non-kas":ac)):t.nc?"Non-kas":ac;
+  return[a,t.assetId&&"Aset",t.planId&&"Rencana",t.rtId&&"Rutin"].filter(Boolean).join(" · ")}
+// daftar transaksi per tanggal; inCat: di halaman kategori, biaya tampil sebagai baris biasa
 function txDays(list,day,inCat){let last="",h="";
   for(const t of list){if(t.d!==last){const[y,m,dd]=t.d.split("-"),wd=new Date(+y,+m-1,+dd).getDay(),D=day[t.d];
       h+=`${last?'<div class="dgap"></div>':""}<div class="dg"><b class="dn">${+dd}</b><span class="wd${wd===0?" sun":wd===6?" sat":""}">${HARI[wd]}</span><span class="my">${m}.${y}</span><span class="num di">${D.i?rp(D.i):""}</span><span class="num do">${D.o?rp(D.o):""}</span></div>`;last=t.d}
     const fee=!inCat&&t.feeOf&&S.get(t.feeOf);
-    h+=`<button type="button" class="row${fee?" fee":""}" data-tx="${esc(t.id)}"><span class="c">${inCat?(t.nc?"Non-kas":esc(accName(accOf(t)))):fee?"↳ Biaya":t.t==="tf"?"Transfer":esc(t.cat)}</span><span class="t">${esc(t.note||(t.t==="tf"?"Transfer":t.cat))}${t.assetId?'<span class="tag">Aset</span>':""}${t.planId?'<span class="tag">Rencana</span>':""}${t.rtId?'<span class="tag">Rutin</span>':""}${t.adj?'<span class="tag">Penyesuaian</span>':""}${t.dbId?`<span class="tag">${t.nc?"Non-kas":esc(t.cat)}</span>`:""}</span>${t.t==="tf"?`<span class="tag">${esc(accName(t.acc))} → ${esc(accName(t.acc2))}</span>`:""}</span><span class="amt ${t.t}">${t.t==="tf"?"":t.t==="in"?"+":"−"}${rp(t.amt)}</span></button>`}
+    h+=`<button type="button" class="row${fee?" fee":""}" data-tx="${esc(t.id)}"><span class="c">${fee?"↳ Biaya":t.t==="tf"?"Transfer":esc(t.cat)}</span><span class="t"><span class="n">${esc(t.note||(t.t==="tf"?"Transfer":t.cat))}</span>${fee?"":`<small>${esc(txSub(t))}</small>`}</span><span class="amt ${t.t}${t.dbId&&t.x?" lo":""}">${t.t==="in"?"+":""}${rp(t.amt)}</span></button>`}
   return h}
 /* --- halaman satu kategori: #kategori/<out|in>/<nama>, dibuka dari diagram di Ringkasan --- */
 let katEnd=null,katFrom=null;
@@ -742,12 +768,16 @@ function rKat(){const K=katOf();if(!K)return;const out=K.t==="out",inK=t=>!t.x&&
   if(!vs.some(x=>x)){box.innerHTML="";return}
   const tk=nwTicks(0,Math.max(...vs)),y1=tk[tk.length-1],H=190,pt=12,pb=28,pl=Math.max(...tk.map(t=>nwShort(t).length))*7+10,bw=(W-pl)/8,X=i=>pl+bw*(i+.5),Y=n=>pt+(H-pt-pb)*(1-n/y1),col=out?"var(--red)":"var(--g)";
   box.innerHTML=`<svg viewBox="0 0 ${W} ${H}" role="group" aria-label="${esc(K.c)} per bulan, 8 bulan">${ms.map((m,i)=>`<g data-m="${m}" role="button" tabindex="0" aria-label="${mLabel(m)}: ${rp(vs[i])}"${m===month?' aria-current="true"':""}><rect x="${pl+bw*i}" y="0" width="${bw}" height="${H}" rx="8" fill="${m===month?"var(--mist)":"transparent"}"/><title>${mLabel(m)}: ${rp(vs[i])}</title><text x="${X(i)}" y="${H-9}" text-anchor="middle"${m===month?' class="on"':""}>${BLN[+m.slice(5)-1]}</text></g>`).join("")}<g pointer-events="none">${tk.map(t=>`<path d="M${pl} ${Y(t)}H${W}" stroke="var(--line)"/><text x="${pl-8}" y="${Y(t)+4}" text-anchor="end">${nwShort(t)}</text>`).join("")}<path d="M${vs.map((n,i)=>X(i)+" "+Y(n)).join("L")}" fill="none" stroke="${col}" stroke-width="2" stroke-linejoin="round"/>${vs.map((n,i)=>`<circle cx="${X(i)}" cy="${Y(n)}" r="${ms[i]===month?6:4}" fill="${col}" stroke="var(--bg)" stroke-width="2"/>`).join("")}</g></svg>`}
+// pencarian dan filter disembunyikan di balik ikon; selalu tampil selama masih dipakai
+let txQo=false,txFo=false;
 function rTx(){
   const q=$("#q").value.trim().toLowerCase(),ft=$("#fType").value;
   const fa=$("#fAcc").value,L0=accs(true);$("#fAcc").innerHTML='<option value="">Semua akun</option>'+L0.map(a=>`<option value="${esc(a.id)}"${a.id===fa?" selected":""}>${esc(a.name)}</option>`).join("");$("#fAcc").value=fa;$("#fAcc").hidden=L0.length<2;
+  $("#txQ").hidden=!(txQo||q);$("#txFil").hidden=!(txFo||ft||fa);$("#tQ").setAttribute("aria-pressed",!$("#txQ").hidden);$("#tF").setAttribute("aria-pressed",!$("#txFil").hidden);
   const list=all("tx").filter(t=>t.d.startsWith(month)&&(!ft||t.t===ft)&&(!fa||(t.t==="tf"?t.acc===fa||t.acc2===fa:!t.nc&&accOf(t)===fa))&&(!q||(t.note+" "+t.cat).toLowerCase().includes(q))).sort((a,b)=>b.d.localeCompare(a.d)||b.ts-a.ts);
   let i=0,o=0,xi=0;list.forEach(t=>{if(t.x){if(t.dbId||t.adj)xi++;return}t.t==="in"?i+=t.amt:o+=t.amt});
-  $("#txSum").innerHTML=`<div class="tsum"><div><span>Pemasukan</span><b class="num in">${rp(i)}</b></div><div><span>Pengeluaran</span><b class="num">${rp(o)}</b></div><div><span>Selisih</span><b class="num">${rp(i-o)}</b></div></div><div class="tnote">${list.length} transaksi${xi?` · ${xi} utang piutang/penyesuaian tidak dihitung`:""}</div>`;
+  $("#txSum").innerHTML=`<div class="tsum"><div><span>Pemasukan</span><b class="num in">${nr(i)}</b></div><div><span>Pengeluaran</span><b class="num out">${nr(o)}</b></div><div><span>Selisih</span><b class="num">${nr(i-o)}</b></div></div>`;
+  $("#txNote").textContent=list.length?list.length+" transaksi"+(xi?" · "+xi+" utang piutang/penyesuaian tidak dihitung":""):"";
   const day=daySums(list);
   rCal(list);const shown=txMode==="cal"?(selDay?list.filter(t=>t.d===selDay):[]):list;
   const h=txDays(shown,day);
@@ -1255,7 +1285,9 @@ function impForm(rows,inbox){
 let tt;function toast(m,u){$("#toastMsg").textContent=m;$("#undo").hidden=!u;$("#toast").hidden=false;clearTimeout(tt);tt=setTimeout(()=>$("#toast").hidden=true,u?6000:2500)}
 $("#undo").onclick=()=>{if(undoFn){undoFn();undoFn=null;render()}else if(lastDel){lastDel.forEach(o=>put(o.id,o));const t=lastDel.find(o=>o.k==="tx");if(t?.planId&&S.get(t.planId))put(t.planId,{...S.get(t.planId),done:true,txId:t.id,doneD:t.d});lastDel=null;render()}$("#toast").hidden=true};
 $("#fab").onclick=()=>{const v=location.hash.slice(1);v==="aset"?asForm():v==="rencana"?plForm():v==="rutin"?rtForm():v==="utang"?loForm():katOf()?txForm({},{t:katOf().t,cat:katOf().c}):txForm({},v==="transaksi"&&txMode==="cal"&&selDay?{d:selDay}:{})};
-$$("[data-tm]").forEach(b=>b.onclick=()=>{txMode=b.dataset.tm;try{localStorage.setItem("bukukas.txmode",txMode)}catch(e){}rTx()});
+$("#tQ").onclick=()=>{txQo=$("#txQ").hidden;if(!txQo)$("#q").value="";rTx();if(txQo)$("#q").focus()};
+$("#tF").onclick=()=>{txFo=$("#txFil").hidden;if(!txFo)$("#fType").value=$("#fAcc").value="";rTx()};
+$("#tCal").onclick=()=>{txMode=txMode==="cal"?"list":"cal";try{localStorage.setItem("bukukas.txmode",txMode)}catch(e){}rTx()};
 $("#openCats").onclick=openSettings;$("#syncB").onclick=()=>toast($("#sync").textContent,false);$("#addRt").onclick=()=>rtForm();$("#addLo").onclick=()=>loForm();
 $$("[data-lf]").forEach(b=>b.onclick=()=>{loFilter=b.dataset.lf;render()});
 $("#rtList").addEventListener("click",e=>{const b=e.target.closest("[data-rtgo]");if(b){e.stopPropagation();rtGo(b.dataset.rtgo)}});

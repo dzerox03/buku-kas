@@ -79,7 +79,7 @@ Buka tab **Laporan**, atau ketuk **Kekayaan bersih** di tab **Aset**. Grafiknya 
 ## Favorit dan kalender
 
 - **Transaksi favorit:** centang **Simpan sebagai favorit** saat mencatat. Tombolnya muncul di atas Ringkasan dan Transaksi, dan sekali ketuk langsung tercatat hari ini dengan akun dan kategorinya (bisa diurungkan). Di formulir **+ Catat**, tombol favorit hanya mengisi formulir supaya jumlahnya bisa diubah dulu. Favorit diatur di **Pengaturan → Transaksi favorit**.
-- **Kalender:** di tab Transaksi, pilih **Kalender** untuk melihat pemasukan dan pengeluaran tiap tanggal. Ketuk tanggal untuk melihat transaksinya. **+ Catat** dan tombol favorit akan memakai tanggal yang dipilih.
+- **Kalender:** di tab Transaksi, ketuk ikon kalender di sebelah nama bulan untuk melihat pemasukan dan pengeluaran tiap tanggal. Ketuk tanggal untuk melihat transaksinya. **+ Catat** dan tombol favorit akan memakai tanggal yang dipilih.
 
 ## Biaya transfer
 
