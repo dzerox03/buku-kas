@@ -60,6 +60,22 @@ Di github.io, login Google dibuka lewat jendela popup dan memakai domain bawaan 
 
 Di **Pengaturan**, bagian paling atas mengatur **Mode** (Ikut perangkat, Terang, Gelap), **Tema warna** (Merah, Hijau, Biru, Kuning, Cyan, Pink, Abu), dan **Ukuran tulisan** (Kecil, Normal, Besar, Terbesar). Di semua tema, pemasukan tetap hijau dan pengeluaran tetap merah. Pilihan ini tersimpan di perangkat masing-masing, jadi tidak mengubah tampilan pengguna lain di buku yang sama.
 
+## Mulai buku baru
+
+**Pengaturan → Mulai buku baru** memandu lima langkah: unduh cadangan, pilih yang ikut dibawa (aset emas, utang yang belum lunas, tagihan rutin, dan lainnya), isi kategori, isi saldo awal tiap akun, lalu konfirmasi dengan mengetik `MULAI`. Tidak ada yang dihapus sebelum langkah terakhir. Di buku bersama, buku semua pengguna ikut dikosongkan. Panduan ini bisa dicoba dulu di mode demo.
+
+Utang yang dibawa dicatat sebesar sisanya. Untuk cicilan, tenornya menjadi sisa bulan yang belum dibayar.
+
+## Kunci PIN
+
+**Pengaturan → Kunci PIN** memasang PIN 6 angka di perangkat itu saja. Aplikasi terkunci saat dibuka dari awal dan setelah ditinggalkan (langsung, 1 menit, atau 5 menit). Setelah 5 kali salah, ada waktu tunggu. Kalau PIN lupa, ketuk **Lupa PIN?** lalu masuk dengan akun Google yang dipakai saat PIN dibuat.
+
+PIN mengunci tampilan aplikasi, tetapi tidak mengenkripsi data di perangkat.
+
+## Pengingat cadangan
+
+Kalau sudah 30 hari belum mengunduh cadangan, pengingat muncul di bagian atas. **Nanti** menundanya 7 hari di perangkat itu. Tanggal unduhan terakhir disimpan di buku (catatan `backup`), jadi unduhan salah satu pengguna berlaku untuk semua.
+
 ## Mode demo
 
 **Pengaturan → Coba mode demo** menampilkan data karangan dari 1 Januari 2020 sampai 31 Desember 2026 (dibuat oleh `demo.js`). Selama mode demo, aplikasi tidak menyambung ke Firebase dan tidak menulis ke penyimpanan perangkat, jadi data asli tidak berubah. Perubahan yang dicoba di mode demo hilang saat halaman dimuat ulang. Keluar lewat tombol kuning **Mode demo · Keluar**, atau tutup aplikasinya.
