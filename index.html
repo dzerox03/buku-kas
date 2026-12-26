@@ -20,8 +20,8 @@ window.TAMPIL={get(k,d){try{return localStorage.getItem("bukukas."+k)||d}catch(e
   if(w==="hijau")r.removeAttribute("data-warna");else r.dataset.warna=w;
   document.querySelectorAll("meta[name=theme-color]").forEach((m,i)=>m.content=(t==="light"||t==="dark"?t==="dark":i===1)?hd:hl)},
  /* nama, warna bagian atas (terang, gelap); sama dengan --hd tiap tema di CSS */
- WARNA:{hijau:["Hijau","#00a862","#00573a"],merah:["Merah","#ef5350","#7a1f1c"],biru:["Biru","#5597fa","#143f85"],ungu:["Ungu","#a585f0","#432680"],
-  mawar:["Merah muda","#ee78a8","#701a40"],jingga:["Jingga","#f5953f","#6b3000"],cokelat:["Cokelat","#c4946b","#4c321d"],abu:["Abu-abu","#98a3b1","#262d35"]}};
+ WARNA:{merah:["Merah","#ef5350","#7a1f1c"],hijau:["Hijau","#00a862","#00573a"],biru:["Biru","#5597fa","#143f85"],kuning:["Kuning","#f7c82e","#5c4500"],
+  cyan:["Cyan","#1cc3dc","#004c59"],mawar:["Pink","#ee78a8","#701a40"],abu:["Abu","#98a3b1","#262d35"]}};
 TAMPIL.pakai();
 /* mode demo: hanya untuk tab ini, berakhir saat aplikasi ditutup */
 window.DEMO=(()=>{try{return sessionStorage.getItem("bukukas.demo")==="1"}catch(e){return false}})();
@@ -40,10 +40,9 @@ window.DEMO=(()=>{try{return sessionStorage.getItem("bukukas.demo")==="1"}catch(
 /* tema warna: hanya aksen dan nuansa latar yang berganti; pemasukan (--in, --ind) selalu hijau, pengeluaran selalu merah */
 :root[data-warna=merah]{--g:#e84a47;--gd:light-dark(#b3261e,#ff9a90);--hd:light-dark(#ef5350,#7a1f1c);--hs:light-dark(#2a0504,#ffdcd8);--mist:light-dark(#fff0ef,#2c1312);--line:light-dark(#eee3e2,#452826);--bg:light-dark(#ffffff,#170a09);--card:light-dark(#ffffff,#200f0e);--ink:light-dark(#0b0b10,#f8ebea);--mut:light-dark(#5b6168,#c4a8a5)}
 :root[data-warna=biru]{--g:#4a8df5;--gd:light-dark(#1d5fd0,#85b6ff);--hd:light-dark(#5597fa,#143f85);--hs:light-dark(#08281a,#d9e6ff);--mist:light-dark(#edf4ff,#0f1e36);--line:light-dark(#e2e6ee,#20304b);--bg:light-dark(#ffffff,#080f1b);--card:light-dark(#ffffff,#0c1626);--ink:light-dark(#0b0b10,#e8eef8);--mut:light-dark(#5b6168,#9fb0c8)}
-:root[data-warna=ungu]{--g:#9b78ea;--gd:light-dark(#6b3fc4,#c2a8ff);--hd:light-dark(#a585f0,#432680);--hs:light-dark(#08281a,#e6dbff);--mist:light-dark(#f4effe,#1d1631);--line:light-dark(#e7e4ed,#322a47);--bg:light-dark(#ffffff,#0f0b19);--card:light-dark(#ffffff,#161024);--ink:light-dark(#0b0b10,#efebf8);--mut:light-dark(#5b6168,#b0a8c4)}
+:root[data-warna=kuning]{--g:#c28f00;--gd:light-dark(#7a5a00,#ffd75e);--hd:light-dark(#f7c82e,#5c4500);--hs:light-dark(#2b2000,#ffeeb8);--mist:light-dark(#fff8e0,#272008);--line:light-dark(#ebe7da,#3f361a);--bg:light-dark(#ffffff,#131005);--card:light-dark(#ffffff,#1b170a);--ink:light-dark(#0b0b10,#f6f1e2);--mut:light-dark(#5b6168,#bdb291)}
+:root[data-warna=cyan]{--g:#12a5bd;--gd:light-dark(#006b7d,#5fdcf0);--hd:light-dark(#1cc3dc,#004c59);--hs:light-dark(#04282e,#c9f3fa);--mist:light-dark(#e6f9fc,#0a2227);--line:light-dark(#e0e8ea,#193439);--bg:light-dark(#ffffff,#051316);--card:light-dark(#ffffff,#091a1e);--ink:light-dark(#0b0b10,#e5f3f5);--mut:light-dark(#5b6168,#99b3b8)}
 :root[data-warna=mawar]{--g:#e5679a;--gd:light-dark(#b02a63,#ff9cc0);--hd:light-dark(#ee78a8,#701a40);--hs:light-dark(#08281a,#ffdbe8);--mist:light-dark(#fdeff5,#2b1220);--line:light-dark(#ede3e7,#432634);--bg:light-dark(#ffffff,#170a10);--card:light-dark(#ffffff,#200f18);--ink:light-dark(#0b0b10,#f8eaf0);--mut:light-dark(#5b6168,#c4a6b3)}
-:root[data-warna=jingga]{--g:#ee8a3a;--gd:light-dark(#a34900,#ffb070);--hd:light-dark(#f5953f,#6b3000);--hs:light-dark(#08281a,#ffe3cb);--mist:light-dark(#fff3e8,#2a190b);--line:light-dark(#ece6e0,#402b1a);--bg:light-dark(#ffffff,#150d06);--card:light-dark(#ffffff,#1e130a);--ink:light-dark(#0b0b10,#f7eee6);--mut:light-dark(#5b6168,#c2ad9b)}
-:root[data-warna=cokelat]{--g:#b98a63;--gd:light-dark(#7b5231,#dcb48f);--hd:light-dark(#c4946b,#4c321d);--hs:light-dark(#08281a,#f0dfd0);--mist:light-dark(#f8f2ec,#241a12);--line:light-dark(#e9e5e1,#3a2d22);--bg:light-dark(#ffffff,#130e0a);--card:light-dark(#ffffff,#1b140e);--ink:light-dark(#0b0b10,#f3ede7);--mut:light-dark(#5b6168,#b9aa9c)}
 :root[data-warna=abu]{--g:#8a95a3;--gd:light-dark(#46515e,#bcc6d2);--hd:light-dark(#98a3b1,#262d35);--hs:light-dark(#08281a,#dde3ea);--mist:light-dark(#f1f3f5,#1b2026);--line:light-dark(#e3e5e8,#2d343c);--bg:light-dark(#ffffff,#0d1013);--card:light-dark(#ffffff,#14181c);--ink:light-dark(#0b0b10,#eceff2);--mut:light-dark(#5b6168,#a7b0ba)}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
@@ -505,6 +504,7 @@ body.pg .sheet .x.back{--p:max(5vw,16px);display:flex;width:calc(100% + 2*var(--
 .wr{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}.wr button{display:grid;justify-items:center;align-content:center;gap:4px;min-height:56px;padding:5px 0;border:1px solid transparent;border-radius:10px;background:none;font-size:12px;line-height:1.2;cursor:pointer}
 .wr i{width:24px;height:24px;border-radius:99px;display:grid;place-items:center;box-shadow:0 0 0 1px var(--line)}.wr button[aria-pressed=true]{border-color:var(--g);background:var(--mist);font-weight:600}
 .wr button[aria-pressed=true] i::after{content:"";width:10px;height:5px;margin-top:-3px;border:solid #04140c;border-width:0 0 2px 2px;transform:rotate(-45deg)}
+@media(min-width:380px){:root:not([data-gede]) .wr{grid-template-columns:repeat(7,minmax(0,1fr));gap:2px}}
 .so .seg{margin:0;grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr)}.so .seg button{padding:0 2px;font-size:12.5px;line-height:1.2}
 /* ukuran besar: ruang lebih sempit, jadi jarak ikon dirapatkan dan diagram di atas daftarnya */
 [data-gede] .pie{grid-template-columns:minmax(0,1fr);gap:4px}[data-gede] .pie .dn{margin-inline:auto}
@@ -1310,7 +1310,7 @@ function setForm(){pageNext=true;
   const pick=(k,d,t,L)=>`<div class="so"><p id="so-${k}">${t}</p><div class="seg" role="group" aria-labelledby="so-${k}">${L.map(([v,n])=>`<button type="button" data-tk="${k}" data-tv="${v}" aria-pressed="${TAMPIL.get(k,d)===v}">${n}</button>`).join("")}</div></div>`;
   open(`<h3 id="setMain">Pengaturan</h3>
   <p class="sh" style="margin-top:0">Tampilan di perangkat ini</p>
-  <div class="sg">${pick("tema","auto","Mode",[["auto","Ikut perangkat"],["light","Terang"],["dark","Gelap"]])}<div class="so"><p id="so-warna">Tema warna</p><div class="wr" role="group" aria-labelledby="so-warna">${Object.entries(TAMPIL.WARNA).map(([v,[n,c]])=>`<button type="button" data-tk="warna" data-tv="${v}" aria-pressed="${TAMPIL.get("warna","hijau")===v}"><i style="background:${c}"></i>${n}</button>`).join("")}</div></div>${pick("ukuran","normal","Ukuran tulisan",[["kecil","Kecil"],["normal","Normal"],["besar","Besar"],["terbesar","Terbesar"]])}</div>
+  <div class="sg">${pick("tema","auto","Mode",[["auto","Ikut perangkat"],["light","Terang"],["dark","Gelap"]])}<div class="so"><p id="so-warna">Tema warna</p><div class="wr" role="group" aria-labelledby="so-warna">${Object.entries(TAMPIL.WARNA).map(([v,[n,c]])=>`<button type="button" data-tk="warna" data-tv="${v}" aria-pressed="${(document.documentElement.dataset.warna||"hijau")===v}"><i style="background:${c}"></i>${n}</button>`).join("")}</div></div>${pick("ukuran","normal","Ukuran tulisan",[["kecil","Kecil"],["normal","Normal"],["besar","Besar"],["terbesar","Terbesar"]])}</div>
   <p class="sh">Pencatatan</p>
   <div class="sg">${item("accGo","Akun",accs().length+" akun aktif · total saldo "+rp(totals().saldo))}${item("catGo","Kategori",catOut().length+" pengeluaran · "+catIn().length+" pemasukan · "+catAs().length+" jenis aset")}${item("budGo","Anggaran bulanan",Bn.length?Bn.length+" kategori dibatasi · total "+rp(Bn.reduce((s,x)=>s+x,0)):"Belum diatur")}${item("fvGo","Transaksi favorit",nF?nF+" favorit tersimpan":"Belum ada")}</div>
   ${U?`<p class="sh">Akun Google</p><div class="sg">${item("usGo",U.t,U.s)}</div>`:""}

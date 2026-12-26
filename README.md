@@ -58,7 +58,7 @@ Di github.io, login Google dibuka lewat jendela popup dan memakai domain bawaan 
 
 ## Tampilan
 
-Di **Pengaturan**, bagian paling atas mengatur **Mode** (Ikut perangkat, Terang, Gelap), **Tema warna** (Hijau, Merah, Biru, Ungu, Merah muda, Jingga, Cokelat, Abu-abu), dan **Ukuran tulisan** (Kecil, Normal, Besar, Terbesar). Di semua tema, pemasukan tetap hijau dan pengeluaran tetap merah. Pilihan ini tersimpan di perangkat masing-masing, jadi tidak mengubah tampilan pengguna lain di buku yang sama.
+Di **Pengaturan**, bagian paling atas mengatur **Mode** (Ikut perangkat, Terang, Gelap), **Tema warna** (Merah, Hijau, Biru, Kuning, Cyan, Pink, Abu), dan **Ukuran tulisan** (Kecil, Normal, Besar, Terbesar). Di semua tema, pemasukan tetap hijau dan pengeluaran tetap merah. Pilihan ini tersimpan di perangkat masing-masing, jadi tidak mengubah tampilan pengguna lain di buku yang sama.
 
 ## Mode demo
 
