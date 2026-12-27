@@ -487,7 +487,7 @@ table.rtab,.rtab thead th{font-size:12.5px}.rtab th,.rtab td{padding:5px 6px}@me
 .box{padding:10px 12px;margin-bottom:10px;border-radius:10px}.btn{min-height:40px;padding:0 14px;font-size:13.5px;border-radius:10px}
 .sheet .box{margin-top:10px!important;margin-bottom:10px!important}.sheet .box .note{margin:2px 0 8px!important}
 .ck .ib{width:36px;height:40px;font-size:16px}.pay{font-size:13px;padding:2px 4px 2px 10px}.pay .ib{height:38px;width:38px}
-.aci{min-height:38px;padding:5px 10px;font-size:13px}.toast{font-size:13.5px;padding:7px 14px}
+.aci{min-height:38px;padding:5px 10px;font-size:13px}.toast{width:max-content;font-size:13.5px;padding:7px 14px}
 /* bagian atas berwarna sesuai tema: baris judul dan tab di HP, kotak nama di menu samping komputer */
 @media(max-width:1099px){
 .appbar,nav.tabs{background:var(--hd);color:var(--ho)}nav.tabs{border-bottom:0}
@@ -598,7 +598,7 @@ let lsT=null;function lsSave(){if(DEMO)return;clearTimeout(lsT);lsT=setTimeout((
 let chain=Promise.resolve();
 function put(id,o){if(col&&window.__byEmail&&window.__byEmail())o={...o,by:window.__byEmail()};S.set(id,{...o,id});if(col)tulis(id,{...o,id});else lsSave()}
 // di awan, catatan yang dihapus menjadi penanda _x supaya perangkat lain ikut tahu tanpa membaca ulang semuanya
-function del(id){S.delete(id);if(col)tulis(id,{_x:true});else lsSave()}
+function del(id){rtLewati(S.get(id));S.delete(id);if(col)tulis(id,{_x:true});else lsSave()}
 // langsung diserahkan ke Firestore (tidak menunggu jawaban server), jadi catatan luring tidak hilang bila aplikasi ditutup
 function tulis(id,b){const r=col.doc(id),p=(async()=>r.set({...b,_u:firebase.firestore.FieldValue.serverTimestamp()}))().catch(onErr);chain=Promise.all([chain,p])}
 function onErr(e){toast(e&&e.code==="quota_exceeded"?"Penyimpanan penuh, hapus data lama":"Gagal menyimpan, coba lagi",false)}
@@ -643,6 +643,36 @@ const guessK=a=>a.kadar||(/antam|logam mulia/i.test(a.name)?"antam":/galeri ?24|
 function rtFor(m){return all("rt").filter(r=>(r.active!==false||(r.endM&&m<=r.endM))&&(r.start||"0000-00")<=m).sort((a,b)=>a.day-b.day||a.name.localeCompare(b.name))}
 function rtPaid(r,m){return all("tx").find(t=>t.rtId===r.id&&t.d.startsWith(m))}
 function dueOf(r,m){const[y,mm]=m.split("-").map(Number),last=new Date(y,mm,0).getDate();return m+"-"+String(Math.min(r.day,last)).padStart(2,"0")}
+/* --- rutin yang tercatat otomatis ---
+   r.auto = aktif, r.autoS = berlaku untuk jatuh tempo mulai tanggal ini. Bulan yang sudah diproses ditandai di catatan "ra_<id rutin>"
+   (m:{"2027-01":1}), jadi transaksi yang dihapus tidak dibuat lagi. Di awan, pencatatan memakai transaksi Firestore: server memeriksa
+   penanda itu dulu, sehingga satu jatuh tempo hanya tercatat sekali walau dibuka dari dua HP. Tanpa sinyal, menunggu tersambung. */
+// id tetap per rutin per bulan: catatan manual dan otomatis untuk jatuh tempo yang sama menjadi satu catatan
+const rtId=(rid,m)=>"t_"+rid+"_"+m,rtIdBaru=(rid,m)=>S.has(rtId(rid,m))?nid("t"):rtId(rid,m);
+const rtSudah=(rid,m)=>!!S.get("ra_"+rid)?.m?.[m];
+function rtTanda(rid,m){const id="ra_"+rid;S.set(id,{k:"ra",id,m:{...S.get(id)?.m,[m]:1}});
+  if(col){const c=col.doc(id),p=c.set({k:"ra",id,m:{[m]:1},_u:firebase.firestore.FieldValue.serverTimestamp()},{merge:true}).catch(onErr);chain=Promise.all([chain,p])}else lsSave()}
+// transaksi rutin yang dihapus setelah jatuh tempo tidak dicatat ulang
+function rtLewati(t){const r=t&&t.k==="tx"&&t.rtId?S.get(t.rtId):null;if(!r?.auto||sibuk)return;
+  const x=t.id.startsWith("t_"+r.id+"_")?t.id.slice(-7):t.d.slice(0,7);if(dueOf(r,x)<=today()&&!rtSudah(r.id,x))rtTanda(r.id,x)}
+function rtJatuh(){const td=today(),cm=td.slice(0,7),L=[];
+  for(const r of all("rt")){if(!r.auto||!r.autoS)continue;let m=r.autoS.slice(0,7);if(m<shiftM(cm,-12))m=shiftM(cm,-12);
+    for(;m<=cm;m=shiftM(m,1)){const d=dueOf(r,m);if(d>=r.autoS&&d<=td&&rtFor(m).some(x=>x.id===r.id)&&!rtSudah(r.id,m)&&!S.has(rtId(r.id,m))&&!rtPaid(r,m))L.push({id:r.id,m,d})}}
+  return L.sort((a,b)=>a.d.localeCompare(b.d))}
+let rtJalan=false;
+async function rtAuto(){if(rtJalan||sibuk||!authOk||terkunci()||(fbUser&&!skBisa()))return;
+  rtJalan=true;const ids=[],rts=new Map(),k=sk;let nama="",n=0;
+  try{for(const j of rtJatuh()){const r=S.get(j.id);if(!r)continue;
+      const lo=r.loId?S.get(r.loId):null;if(r.loId&&(!lo||!loLeft(lo)))continue;
+      const by=window.__byEmail&&window.__byEmail(),docs=(lo?instDocs(r,r.amt,j.d,j.m):[[rtId(r.id,j.m),rtDoc(r,j.d)]]).map(([i,o])=>[i,{...o,...(o.k==="tx"?{auto:true}:{}),...(by?{by}:{}),id:i}]);
+      if(fbUser&&!await skSekali(k,r.id,j.m,docs))continue;
+      if(fbUser&&sk!==k)return;
+      docs.forEach(([i,o])=>{if(o.k==="rt")rts.set(i,r);else ids.push(i);S.set(i,o)});
+      if(!fbUser)rtTanda(r.id,j.m);nama=r.name;n++}}
+  catch(e){console.warn("rutin otomatis",e)}finally{rtJalan=false}
+  if(!n||sk!==k)return;render();lastDel=null;undoFn=()=>{if(sk!==k)return;ids.forEach(i=>S.has(i)&&del(i));rts.forEach((o,i)=>put(i,o))};
+  toast(n===1?nama+" tercatat otomatis":n+" transaksi rutin tercatat otomatis",true)}
+const rtDoc=(r,d)=>({k:"tx",t:r.t,amt:r.amt,d,cat:r.cat,sub:r.sub||null,note:r.name,ts:Date.now(),acc:r.acc||defAcc(),assetId:null,planId:null,rtId:r.id});
 function rtDate(r,m){const d=dueOf(r,m),td=today();return m===td.slice(0,7)&&d>td?td:d}
 function mLabel(m){const[y,mm]=m.split("-");return BULAN[+mm-1]+" "+y}
 function shiftM(m,n){let[y,mm]=m.split("-").map(Number);mm+=n;while(mm<1){mm+=12;y--}while(mm>12){mm-=12;y++}return y+"-"+String(mm).padStart(2,"0")}
@@ -687,7 +717,7 @@ function rRt(){
   const rtRow=r=>{const tx=rtPaid(r,m),due=dueOf(r,m),late=!tx&&due<td,soon=!tx&&!late&&due<=shiftD(td,3);
     const tag=tx?"dicatat "+fmtD(tx.d).replace(/ \d{4}$/,""):late?["Lewat tempo",true]:soon?["Segera",true]:"";
     const ins=r.loId&&S.get(r.loId)?instInfo(S.get(r.loId)):null;
-    return`<div class="rr"><button type="button" class="row" data-rt="${esc(r.id)}"><span class="c">Tgl ${r.day}</span>${two(r.name,[tag,ins&&"Cicilan "+(tx?ins.done:ins.next)+"/"+ins.n,r.t==="in"&&"Pemasukan"])}<span class="amt ${r.t}">${rp(tx&&!r.loId?tx.amt:r.amt)}</span></button>${tx?`<span class="ok">✓</span>`:`<button type="button" class="go" data-rtgo="${esc(r.id)}">Catat</button>`}</div>`};
+    return`<div class="rr"><button type="button" class="row" data-rt="${esc(r.id)}"><span class="c">Tgl ${r.day}</span>${two(r.name,[tag,ins&&"Cicilan "+(tx?ins.done:ins.next)+"/"+ins.n,r.auto&&"Otomatis",r.t==="in"&&"Pemasukan"])}<span class="amt ${r.t}">${rp(tx&&!r.loId?tx.amt:r.amt)}</span></button>${tx?`<span class="ok">✓</span>`:`<button type="button" class="go" data-rtgo="${esc(r.id)}">Catat</button>`}</div>`};
   const unp=rs.filter(r=>!rtPaid(r,m)),pd=rs.filter(r=>rtPaid(r,m));
   $("#rtList").innerHTML=rs.length?grp([{head:gh("Belum dicatat",unp.length,"",rp(unp.filter(r=>r.t==="out").reduce((s,r)=>s+r.amt,0))),rows:unp.map(rtRow)},{head:gh("Sudah dicatat",pd.length,"",rp(paid)),rows:pd.map(rtRow)}]):`<p class="empty">${all("rt").length?"Tidak ada pengeluaran rutin di bulan ini.":"Belum ada pengeluaran rutin. Tambahkan tagihan bulanan seperti listrik, air, internet, cicilan, atau iuran, lalu tandai setiap bulan saat dibayar."}</p>`;
   const cm=td.slice(0,7),ro=rtFor(cm).filter(r=>r.t==="out"),un=ro.filter(r=>!rtPaid(r,cm)),mini=$("#rtMini");
@@ -893,7 +923,7 @@ const HARI=["Min","Sen","Sel","Rab","Kam","Jum","Sab"];
 function daySums(list){const day={};list.forEach(t=>{const d=day[t.d]||(day[t.d]={i:0,o:0});if(!t.x)t.t==="in"?d.i+=t.amt:d.o+=t.amt});return day}
 // baris kedua tiap transaksi: akun (atau asal → tujuan), lalu penanda
 function txSub(t){const ac=accName(accOf(t)),who=t.dbId&&S.get(t.dbId)?.who,a=t.t==="tf"?accName(t.acc)+" → "+accName(t.acc2):who&&!t.mg?(t.t==="out"?(t.nc?"Non-kas":ac)+" → "+who:who+" → "+(t.nc?"Non-kas":ac)):t.nc?"Non-kas":ac;
-  return[a,t.assetId&&"Aset",t.planId&&"Rencana",t.rtId&&"Rutin"].filter(Boolean).join(" · ")}
+  return[a,t.assetId&&"Aset",t.planId&&"Rencana",t.rtId&&(t.auto?"Rutin otomatis":"Rutin")].filter(Boolean).join(" · ")}
 // daftar transaksi per tanggal; inCat: di halaman kategori, biaya tampil sebagai baris biasa
 function txDays(list,day,inCat){let last="",h="";
   for(const t of list){if(t.d!==last){const[y,m,dd]=t.d.split("-"),wd=new Date(+y,+m-1,+dd).getDay(),D=day[t.d];
@@ -1024,6 +1054,7 @@ function txForm(t={},pre={}){
       $("#fA").value=nf.format(f.amt);if(f.t!=="tf"&&[...$("#fC").options].some(x=>x.value===f.cat))$("#fC").value=f.cat;sb.set(f.t,f.cat,f.sub);
       if(f.acc&&[...$("#fAcc1").options].some(x=>x.value===f.acc))$("#fAcc1").value=f.acc;if(f.t==="tf"&&f.acc2)$("#fAcc2").value=f.acc2;$("#fN").value=f.note||f.name;$("#fFee").checked=!!(f.fee&&f.t!=="in");$("#fFeeA").value=f.fee?nf.format(f.fee):"";
       fb.querySelectorAll(".fchip").forEach(x=>x.style.borderColor=x===c?"var(--g)":"");tog();$("#sheet").dataset.fav=f.id}}
+  const idB=pre.rtId?rtIdBaru(pre.rtId,pre.rtM||month):nid("t"); // ditentukan saat formulir dibuka
   let cur=ty;const sb=subField("fS",()=>cur,"#fC",{t:ty,cat:t.cat||pre.cat,sub:t.id?t.sub:pre.sub});
   const setTy=v=>{cur=v;$$("[data-ty]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.ty===v));if(v!=="tf")$("#fC").innerHTML=opts(v==="in"?catIn():catOut(),t.t===v?t.cat:pre.cat||(v==="out"&&pre.asset?"Pembelian Aset":""));
     $("#fC").closest(".f").hidden=v==="tf";$("#toWrap").hidden=v!=="tf";$('label[for="fAcc1"]').textContent=v==="tf"?"Dari akun":"Akun";$("#asWrap").hidden=v!=="out";sb.draw();
@@ -1043,7 +1074,7 @@ function txForm(t={},pre={}){
   if(ed)$("#fDel").onclick=()=>{const gone=[t];if(t.assetId&&S.get(t.assetId))gone.push(S.get(t.assetId));if(t.feeId&&S.get(t.feeId))gone.push(S.get(t.feeId));gone.forEach(o=>del(o.id));if(t.planId&&S.get(t.planId))put(t.planId,{...S.get(t.planId),done:false,txId:null,doneD:null});close();render();undoFn=null;lastDel=gone;toast("Transaksi dihapus",true)};
   $("#sheet").onsubmit=e=>{e.preventDefault();const amt=num($("#fA").value);if(!amt){$("#fA").focus();return}
     const acc=$("#fAcc1").value;if(cur==="tf"&&acc===$("#fAcc2").value){toast("Akun asal dan tujuan harus berbeda",false);return}rememberAcc(acc);
-    const id=t.id||nid("t"),o={k:"tx",t:cur,amt,d:$("#fD").value||today(),cat:cur==="tf"?"Transfer":$("#fC").value,sub:sb.get(),note:$("#fN").value.trim(),ts:t.ts||Date.now(),acc,assetId:t.assetId||null,planId:t.planId||pre.planId||null,rtId:t.rtId||pre.rtId||null};
+    const id=t.id||idB,o={k:"tx",...(t.auto?{auto:true}:{}),t:cur,amt,d:$("#fD").value||today(),cat:cur==="tf"?"Transfer":$("#fC").value,sub:sb.get(),note:$("#fN").value.trim(),ts:t.ts||Date.now(),acc,assetId:t.assetId||null,planId:t.planId||pre.planId||null,rtId:t.rtId||pre.rtId||null};
     if(cur==="tf"){o.acc2=$("#fAcc2").value;o.x=true;o.nc=true;o.assetId=null;o.planId=null}else if(t.adj){o.adj=true;o.x=true}
     const wantA=cur==="out"&&$("#fIsA").checked;if(cur==="tf"&&t.assetId&&S.get(t.assetId))del(t.assetId);
     if(wantA){const aid=o.assetId||nid("a"),old=S.get(aid)||{};put(aid,{k:"as",name:$("#fAN").value.trim()||o.note||o.cat,cat:$("#fAC").value,d:o.d,cost:amt,val:old.val==null||old.val===old.cost?amt:old.val,txId:id,ts:old.ts||Date.now(),sold:!!old.sold,qty:dec($("#fAQ").value)||null,note:old.note||""});o.assetId=aid}
@@ -1163,15 +1194,21 @@ function rtForm(r={}){
   <div class="f"><label for="rC">Kategori</label><select id="rC"></select></div>${subHtml("rSb")}</div>
   <div class="f2"><div class="f"><label for="rD">Jatuh tempo tiap tanggal</label><select id="rD">${[...Array(31)].map((_,i)=>`<option${(r.day||1)===i+1?" selected":""}>${i+1}</option>`).join("")}</select></div>
   <div class="f"><label for="rS">Mulai bulan</label><input id="rS" type="month" value="${r.start||today().slice(0,7)}"></div></div>
+  <label class="chk"><input type="checkbox" id="rAu"${r.auto?" checked":""}> Catat otomatis saat jatuh tempo</label>
+  <p class="note" id="rAuN" style="margin-top:0">Tercatat sendiri saat aplikasi dibuka pada atau setelah tanggal jatuh tempo, dengan tanggal jatuh temponya. Jumlahnya bisa diubah setelah tercatat. Jatuh tempo sebelum pilihan ini dinyalakan tidak ikut dicatat.</p>
   <label class="chk"><input type="checkbox" id="rOn"${r.active===false?"":" checked"}> Aktif (matikan untuk menjeda)</label>
   <p class="note">Jumlah bisa diubah saat mencatat, misalnya tagihan listrik yang berbeda tiap bulan. Tanggal 29–31 otomatis menjadi akhir bulan pada bulan yang lebih pendek.</p>
   <div class="acts">${ed?'<button type="button" class="btn d" id="rDel">Hapus</button>':'<button type="button" class="btn" data-x>Batal</button>'}<button class="btn p">Simpan</button></div>`);
   let cur=ty;const sb=subField("rSb",()=>cur,"#rC",{t:ty,cat:r.cat,sub:r.sub}),setTy=v=>{cur=v;$$("[data-ty]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.ty===v));$("#rC").innerHTML=opts(v==="in"?catIn():catOut(),r.t===v?r.cat:(v==="out"&&catOut().includes("Tagihan & Utilitas")?"Tagihan & Utilitas":""));sb.draw()};
   $$("[data-ty]").forEach(b=>b.onclick=()=>setTy(b.dataset.ty));setTy(ty);
+  const auN=()=>$("#rAuN").hidden=!$("#rAu").checked;$("#rAu").onchange=auN;auN();
   if(ed)$("#rDel").onclick=()=>{del(r.id);close();render();undoFn=null;lastDel=[r];toast("Pengeluaran rutin dihapus; transaksi lama tetap ada",true)};
   $("#sheet").onsubmit=e=>{e.preventDefault();const amt=num($("#rA").value);if(!amt){$("#rA").focus();return}
-    put(r.id||nid("r"),{...r,k:"rt",t:cur,acc:$("#rAc").value,name:$("#rN").value.trim(),amt,cat:$("#rC").value,sub:sb.get(),day:+$("#rD").value,start:$("#rS").value||today().slice(0,7),active:$("#rOn").checked,ts:r.ts||Date.now()});
-    close();render();toast("Pengeluaran rutin disimpan",false)};
+    const auto=$("#rAu").checked,on=$("#rOn").checked,day=+$("#rD").value,start=$("#rS").value||today().slice(0,7);
+    // baru dinyalakan, dilanjutkan dari jeda, atau jadwalnya diubah: jatuh tempo yang sudah lewat tidak ikut dicatat
+    const autoS=!auto?null:r.auto&&r.autoS&&on===(r.active!==false)&&day===r.day&&start===r.start?r.autoS:today();
+    put(r.id||nid("r"),{...r,auto,autoS,k:"rt",t:cur,acc:$("#rAc").value,name:$("#rN").value.trim(),amt,cat:$("#rC").value,sub:sb.get(),day,start,active:on,ts:r.ts||Date.now()});
+    close();render();toast("Pengeluaran rutin disimpan",false);rtAuto()};
 }
 function loForm(l={}){
   const ed=!!l.id,dir0=l.dir||"piutang",pays=ed?loPays(l):[],paid=pays.reduce((s,t)=>s+t.amt,0),left=ed?loLeft(l):0,init=l.txId?S.get(l.txId):null;
@@ -1254,22 +1291,24 @@ function crForm(){
     if(pre<x.T)put(rid,{k:"rt",t:"out",acc:cAc,name:"Cicilan "+name,amt:x.P,cat:catOut().includes("Cicilan & Utang")?"Cicilan & Utang":catOut()[0],day,start:shiftM(start,pre),active:true,loId:lid,ts:t0});
     close();location.hash="aset";render();toast("Aset cicilan dicatat"+(pre<x.T?", tagihan muncul di tab Rutin":""),false)};
 }
-function payInst(r,amt,d){const l=S.get(r.loId);if(!l)return[];const I=instInfo(l),{pk,mg}=instSplit(l,amt),ids=[],t0=Date.now(),nm=(l.note||"").replace(/^Cicilan /,"");
-  if(pk){const id=nid("t");ids.push(id);put(id,{k:"tx",t:"out",amt:pk,d,cat:"Utang",note:"Cicilan ke-"+I.next+" "+nm,x:true,dbId:l.id,pay:true,rtId:r.id,acc:r.acc||l.acc||defAcc(),ts:t0})}
-  if(mg){const id=nid("t");ids.push(id);put(id,{k:"tx",t:"out",amt:mg,d,cat:r.cat,sub:r.sub||null,note:"Margin cicilan ke-"+I.next+" "+nm,dbId:l.id,mg:true,rtId:pk?null:r.id,acc:r.acc||l.acc||defAcc(),ts:t0+1})}
-  if(!loLeft(S.get(l.id)))put(r.id,{...S.get(r.id),active:false,endM:d.slice(0,7)});
-  return ids}
-function instForm(r){const l=S.get(r.loId),I=instInfo(l);
+// catatan untuk satu cicilan: pokok, margin, dan rutin yang berhenti bila sudah lunas
+function instDocs(r,amt,d,m,ids){const l=S.get(r.loId);if(!l)return[];const I=instInfo(l),{pk,mg}=instSplit(l,amt),L=[],t0=Date.now(),nm=(l.note||"").replace(/^Cicilan /,""),id=ids||rtIdBaru(r.id,m);
+  if(pk)L.push([id,{k:"tx",t:"out",amt:pk,d,cat:"Utang",note:"Cicilan ke-"+I.next+" "+nm,x:true,dbId:l.id,pay:true,rtId:r.id,acc:r.acc||l.acc||defAcc(),ts:t0}]);
+  if(mg)L.push([pk?id+"_g":id,{k:"tx",t:"out",amt:mg,d,cat:r.cat,sub:r.sub||null,note:"Margin cicilan ke-"+I.next+" "+nm,dbId:l.id,mg:true,rtId:pk?null:r.id,acc:r.acc||l.acc||defAcc(),ts:t0+1}]);
+  if(I.left-pk<=0)L.push([r.id,{...S.get(r.id),active:false,endM:d.slice(0,7)}]);
+  return L}
+function payInst(r,amt,d,m,ids){const L=instDocs(r,amt,d,m,ids);L.forEach(([i,o])=>put(i,o));return L.filter(([,o])=>o.k==="tx").map(([i])=>i)}
+function instForm(r){const l=S.get(r.loId),I=instInfo(l),idB=rtIdBaru(r.id,month);
   open(`<h3>Catat cicilan ke-${I.next} dari ${I.n}</h3><p class="note" style="margin-top:-6px">${esc(r.name)} · ${esc(l.who)} · sisa pokok ${rp(I.left)}</p>
   <div class="f2"><div class="f"><label for="iA">Nominal dibayar</label>${money("iA",r.amt)}</div><div class="f"><label for="iD">Tanggal bayar</label><input id="iD" type="date" value="${rtDate(r,month)}"></div></div>
   <div class="box" id="iS"></div>
   <div class="acts"><button type="button" class="btn" data-x>Batal</button><button class="btn p">Catat cicilan</button></div>`);
   const sp=()=>{const{pk,mg}=instSplit(l,num($("#iA").value));$("#iS").innerHTML=`<div class="sumline" style="margin:0"><span>Mengurangi utang <b class="num">${rp(pk)}</b></span><span>Margin (pengeluaran) <b class="num">${rp(mg)}</b></span><span>Sisa pokok setelahnya <b class="num">${rp(I.left-pk)}</b></span></div>`};
   $("#iA").addEventListener("input",sp);sp();
-  $("#sheet").onsubmit=e=>{e.preventDefault();const a=num($("#iA").value);if(!a){$("#iA").focus();return}const ids=payInst(r,a,$("#iD").value||today());
+  $("#sheet").onsubmit=e=>{e.preventDefault();const a=num($("#iA").value);if(!a){$("#iA").focus();return}const ids=payInst(r,a,$("#iD").value||today(),month,idB);
     close();render();lastDel=null;const rr={...r};undoFn=()=>{ids.forEach(id=>S.has(id)&&del(id));put(rr.id,rr)};toast(loLeft(S.get(l.id))?"Cicilan dicatat":"Cicilan lunas!",true)};
 }
-function rtGo(id){const r=S.get(id);if(r&&r.loId&&S.get(r.loId))return instForm(r);if(r)txForm({},{t:r.t,amt:r.amt,cat:r.cat,sub:r.sub,note:r.name,rtId:r.id,acc:r.acc,d:rtDate(r,month)})}
+function rtGo(id){const r=S.get(id);if(r&&r.loId&&S.get(r.loId))return instForm(r);if(r)txForm({},{t:r.t,amt:r.amt,cat:r.cat,sub:r.sub,note:r.name,rtId:r.id,rtM:month,acc:r.acc,d:rtDate(r,month)})}
 function backupText(){const items={};for(const[id,o]of S){const c={...o};delete c.id;items[id]=c}return JSON.stringify({app:"bukukas",v:1,exported:new Date().toISOString(),count:Object.keys(items).length,items})}
 async function copyBackup(){if(!bkSiap())return;const t=backupText();try{await navigator.clipboard.writeText(t);toast("Cadangan disalin ("+S.size+" catatan). Tempel ke catatan atau file .json",false)}catch(e){
   pageNext=document.body.classList.contains("pg");open(`<h3>Salin cadangan</h3><p class="note">Penyalinan otomatis tidak diizinkan di tampilan ini. Tekan lama teks di bawah, pilih semua, lalu salin.</p><div class="f"><textarea id="bkT" rows="10" readonly></textarea></div><div class="acts"><span></span><button type="button" class="btn" data-x>Tutup</button></div>`);$("#bkT").value=t;$("#bkT").addEventListener("focus",()=>$("#bkT").select())}}
@@ -1452,7 +1491,7 @@ document.addEventListener("keydown",e=>{const P=$(terkunci()?"#lock .pad":"#shee
 function kunciPasang(){const root=document.documentElement;root.dataset.kunci="pin";document.activeElement?.blur?.();
   const w=pinTunggu();pad($("#lock"),"Masukkan PIN",w?"Terlalu banyak percobaan. Tunggu "+lama(w)+".":"Buku Kas terkunci",async p=>{const er=await pinCek(p);if(!er)kunciBuka();return er});
   const b=document.createElement("button");b.type="button";b.className="lupa";b.textContent="Lupa PIN?";b.onclick=pinLupa;$("#lock").append(b)}
-function kunciBuka(){delete document.documentElement.dataset.kunci;$("#lock").innerHTML=""}
+function kunciBuka(){delete document.documentElement.dataset.kunci;$("#lock").innerHTML="";rtAuto()}
 let hidAt=0;
 document.addEventListener("visibilitychange",()=>{const r=DEMO?null:pinRec(),root=document.documentElement;if(!r)return;
   if(document.hidden){hidAt=Date.now();if(!terkunci()){$("#lock").innerHTML="";root.dataset.kunci="tutup"}} // isi tidak tampil di daftar aplikasi terbuka
@@ -1556,7 +1595,7 @@ function nbPlan(){const P=new Map(),K=nb.keep,out=lines(nb.cat.out),t0=new Date(
   for(const a of A)add(a,{txId:null,crId:lid.has(a.crId)?a.crId:null});
   // sisa utang menjadi pokok baru; pembayaran lama ikut terhapus bersama transaksinya
   for(const l of L){const I=instInfo(l);add(l,{amt:I.left,acc:fix(l.acc),txId:null,assetId:aid.has(l.assetId)?l.assetId:null,...(l.inst?{inst:{...l.inst,n:Math.max(1,I.n-I.done)}}:{})})}
-  for(const r of all("rt"))if(r.active!==false&&(r.loId?lid.has(r.loId):K.rt))add(r,{acc:fix(r.acc),start:(r.start||"")>sm?r.start:sm});
+  for(const r of all("rt"))if(r.active!==false&&(r.loId?lid.has(r.loId):K.rt))add(r,{acc:fix(r.acc),start:(r.start||"")>sm?r.start:sm,...(r.auto?{autoS:nb.start}:{})});
   if(K.fv)for(const f of favs()){const x={acc:fix(f.acc)};if(f.t==="tf"){x.acc2=fix(f.acc2);if(x.acc2===x.acc)continue}add(f,x)}
   if(K.bg&&S.get("budget"))P.set("budget",{k:"bg",m:Object.fromEntries(Object.entries(bud()).filter(([c])=>out.includes(c)))});
   if(K.pl)for(const p of all("pl"))if(!p.done)add(p,{alloc:0,allocLog:[]});
@@ -1673,7 +1712,7 @@ $$("[data-lf]").forEach(b=>b.onclick=()=>{loFilter=b.dataset.lf;render()});
 $("#rtList").addEventListener("click",e=>{const b=e.target.closest("[data-rtgo]");if(b){e.stopPropagation();rtGo(b.dataset.rtgo)}});
 $("#rtAll").onclick=()=>{const m=month,un=rtFor(m).filter(r=>!rtPaid(r,m));if(!un.length)return;const ids=[];let t0=Date.now();
   const rts=un.filter(r=>r.loId).map(r=>({...r}));
-  for(const r of un){if(r.loId&&S.get(r.loId)){ids.push(...payInst(r,r.amt,rtDate(r,m)));continue}const id=nid("t");ids.push(id);put(id,{k:"tx",t:r.t,amt:r.amt,d:rtDate(r,m),cat:r.cat,sub:r.sub||null,note:r.name,ts:t0++,acc:r.acc||defAcc(),assetId:null,planId:null,rtId:r.id})}
+  for(const r of un){if(r.loId&&S.get(r.loId)){ids.push(...payInst(r,r.amt,rtDate(r,m),m));continue}const id=rtIdBaru(r.id,m);ids.push(id);put(id,{k:"tx",t:r.t,amt:r.amt,d:rtDate(r,m),cat:r.cat,sub:r.sub||null,note:r.name,ts:t0++,acc:r.acc||defAcc(),assetId:null,planId:null,rtId:r.id})}
   render();lastDel=null;undoFn=()=>{ids.forEach(id=>S.has(id)&&del(id));rts.forEach(r=>put(r.id,r))};toast(un.length+" transaksi rutin dicatat",true)};$("#yPrev").onclick=()=>{year--;rLap()};$("#yNext").onclick=()=>{year++;rLap()};
 const inClaude=!!window.claude;if(inClaude)$("#lpPdf").hidden=true;
 $("#lpPdf").onclick=()=>{try{window.print()}catch(e){toast("Cetak tidak didukung di tampilan ini",false)}};
@@ -1700,6 +1739,7 @@ const VIEWS=["ringkasan","transaksi","rutin","utang","aset","rencana","laporan",
 function route(){if(leaveTo){const h=leaveTo;leaveTo=null;if(location.hash!=="#"+h){location.hash=h;return}}if(location.hash==="#pengaturan"){if(!document.body.classList.contains("pg")){const f=settingsSub;settingsSub=null;try{f?(pageNext=true,f()):setForm()}catch(e){pageNext=false;console.error(e);toast("Pengaturan gagal dibuka: "+(e.message||e),false)}}return}if(document.body.classList.contains("pg"))closeRaw();const v0=location.hash.slice(1).split("/")[0],v=v0==="kategori"&&!katOf()||!VIEWS.includes(v0)?"ringkasan":v0,was=$("#v-kategori").hidden?"":"kategori";VIEWS.forEach(x=>$("#v-"+x).hidden=x!==v);$$("nav.tabs a").forEach(a=>a.dataset.v===(v==="kategori"?"ringkasan":v)?a.setAttribute("aria-current","page"):a.removeAttribute("aria-current"));$("#fab").textContent=v==="aset"?"+ Aset":v==="rencana"?"+ Rencana":v==="rutin"?"+ Rutin":v==="utang"?"+ Pinjaman":"+ Catat";
   if(v==="kategori"){rKat();$("#v-kategori").scrollIntoView()}else if(was&&v==="ringkasan"&&katFrom!==null)scrollTo(0,katFrom);if(v!=="kategori")katFrom=null}
 window.addEventListener("hashchange",route);
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)setTimeout(rtAuto,300)});addEventListener("online",()=>setTimeout(rtAuto,3000));
 
 /* ---------- mulai ---------- */
 if(terkunci())kunciPasang();route();lsLoad();render();setSync(DEMO?"Mode demo · data contoh":"Di perangkat ini");
@@ -1711,7 +1751,7 @@ async function demoOn(){let ok=false;await Promise.race([chain.then(()=>ok=true)
   setTimeout(()=>demoSet(true),200)}
 if(DEMO){const b=document.createElement("div");b.className="demo";b.innerHTML='<b>Mode demo</b><button type="button">Keluar</button>';b.lastChild.onclick=()=>demoSet(false);document.body.append(b);
   if(month>"2026-12"){month="2026-12"}
-  loadJS("demo.js").then(()=>{S=new Map(Object.entries(demoData()));render()}).catch(()=>toast("Data contoh gagal dimuat. Periksa sambungan, lalu muat ulang.",false))}
+  loadJS("demo.js").then(()=>{S=new Map(Object.entries(demoData()));render();rtAuto()}).catch(()=>toast("Data contoh gagal dimuat. Periksa sambungan, lalu muat ulang.",false))}
 /* ---------- penyimpanan: Firebase (bila diatur di config.js) atau perangkat ini ---------- */
 const FB=window.FIREBASE_CONFIG||{},useFB=!DEMO&&!!(FB.apiKey&&FB.projectId);
 function loadJS(src){return new Promise((ok,no)=>{const s=document.createElement("script");s.src=src;s.onload=ok;s.onerror=no;document.head.append(s)})}
@@ -1813,7 +1853,7 @@ function skSelisih(k){const lama=unsub;k.segar=false;const putar=k.putar=(k.puta
     if(fresh&&!k.segar){k.segar=true;
       const batas=today()<TRANSISI?1:PENUH_HARI; // selama masa transisi mungkin masih ada HP dengan versi lama yang menulis tanpa _u
       if(k.perlu||Date.now()-k.penuh>batas*SEHARI||k.penuh>Date.now()+SEHARI)return skPenuh(k);
-      skCocok(k)}},e=>{if(sk===k)skGagal(k,e)});
+      skCocok(k).then(()=>{if(sk===k){k.cek=true;rtAuto()}})}},e=>{if(sk===k)skGagal(k,e)});
   if(lama)lama()}
 // keluar dari hasil "perubahan" belum tentu terhapus (penulisan ditolak, atau ditulis versi lama): tanya server
 async function skHilang(k,id){try{const d=await k.c.doc(id).get({source:"server"});if(sk!==k)return;const x=d.exists?d.data():null;
@@ -1821,6 +1861,13 @@ async function skHilang(k,id){try{const d=await k.c.doc(id).get({source:"server"
   skSimpan(k);render()}catch(e){}}
 async function skHitung(k){const f=async w=>+(await skRest(k,"runAggregationQuery",{structuredAggregationQuery:{structuredQuery:{from:[{collectionId:"items"}],...w},aggregations:[{alias:"n",count:{}}]}}))[0].result.aggregateFields.n.integerValue;
   const[n,x]=await Promise.all([f({}),f({where:{fieldFilter:{field:{fieldPath:"_x"},op:"EQUAL",value:{booleanValue:true}}}})]);return n-x}
+// rutin otomatis hanya jalan setelah isi buku dipastikan sama dengan server
+const skBisa=()=>!!(sk&&col&&ready&&sk.C&&sk.segar&&sk.cek&&!sk.unduh&&!sk.bulk&&navigator.onLine);
+// tulis catatan rutin satu bulan hanya bila server belum punya; mengembalikan false bila sudah dicatat atau dilewati perangkat lain
+function skSekali(k,rid,m,docs){const _u=firebase.firestore.FieldValue.serverTimestamp(),R=k.c.doc("ra_"+rid),D=k.c.doc(rid),T=k.c.doc(rtId(rid,m));
+  return fs.runTransaction(async t=>{const[a,r,x]=[await t.get(R),await t.get(D),await t.get(T)],q=r.exists?r.data():{};
+    if(a.exists&&a.data().m?.[m])return false;if(!q.auto||q.active===false||(x.exists&&!x.data()._x))return false;
+    docs.forEach(([i,o])=>t.set(k.c.doc(i),{...o,_u}));t.set(R,{k:"ra",id:"ra_"+rid,m:{[m]:1},_u},{merge:true});return true})}
 // jumlah catatan harus sama dengan server; satu hitungan hanya dihitung 1 pembacaan per 1.000 catatan
 async function skCocok(k){try{for(let i=0;i<2;i++){if(i)await new Promise(r=>setTimeout(r,3000));if(sk!==k||k.unduh||k.tunda||k.bulk)return;
     if(await skHitung(k)===k.C.size)return}
@@ -1914,12 +1961,12 @@ if(useFB)(async()=>{try{
   firebase.auth().getRedirectResult().then(pinLupaHasil).catch(e=>toast("Gagal masuk: "+(e.code||e.message),false));
   firebase.auth().onAuthStateChanged(u=>{
     skTutup();[unsub,unsubBook,unsubBooks].forEach(f=>f&&f());unsub=unsubBook=unsubBooks=null;col=null;ready=false;fbUser=u;authOk=true;book=null;books=[];
-    if(!u){simpanan.kosongkan();S=new Map();lsLoad();render();setSync("Di perangkat ini · belum masuk");loginBanner(true);$("#inbox .bk")?.remove();return}
+    if(!u){simpanan.kosongkan();S=new Map();lsLoad();render();setSync("Di perangkat ini · belum masuk");loginBanner(true);$("#inbox .bk")?.remove();rtAuto();return}
     loginBanner(false);rulesHint(false);setSync("Menyambungkan…");S=new Map();lsLoad();render();
     startUser(u).catch(e=>{setSync("Gagal tersambung: "+(e.code||"error"));toast("Firebase menolak akses. Periksa aturan Firestore (versi terbaru di firestore.rules).",false)});
   });
-}catch(e){authOk=true;setSync("Firebase gagal dimuat · data di perangkat ini");console.error(e)}})();
-else{authOk=true;render()}
+}catch(e){authOk=true;setSync("Firebase gagal dimuat · data di perangkat ini");console.error(e);rtAuto()}})();
+else{authOk=true;render();rtAuto()}
 if("serviceWorker" in navigator&&location.protocol.startsWith("http"))navigator.serviceWorker.register("sw.js").catch(()=>{});
 }
 </script>

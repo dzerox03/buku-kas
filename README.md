@@ -113,6 +113,15 @@ Buka tab **Laporan**, atau ketuk **Kekayaan bersih** di tab **Aset**. Grafiknya 
 - **Kas, piutang, dan utang** dihitung ulang dari tanggal transaksinya.
 - **Emas dan aset lain** disimpan nilainya sekali per bulan saat aplikasi dibuka (catatan `nw_YYYY-MM`). Bulan sebelum fitur ini ada tidak punya catatan nilai, jadi dipakai harga beli, digambar putus-putus, dan ditandai **≈**.
 
+## Rutin tercatat otomatis
+
+Di formulir tiap transaksi rutin (pengeluaran, pemasukan, atau cicilan), centang **Catat otomatis saat jatuh tempo**. Saat aplikasi dibuka pada atau setelah jatuh tempo, transaksinya tercatat sendiri **dengan tanggal jatuh temponya**, lalu muncul pesan dengan tombol **Urungkan**. Bawaannya mati.
+
+- Kalau aplikasi lama tidak dibuka, bulan yang terlewat ikut dicatat (paling jauh 12 bulan). Jatuh tempo sebelum pilihan ini dinyalakan, atau selama rutin dijeda, tidak dicatat.
+- Transaksi yang dihapus atau diurungkan setelah jatuh tempo tidak dibuat lagi untuk bulan itu. Catat manual dari tab **Rutin** bila perlu.
+- Di buku bersama, satu jatuh tempo hanya tercatat sekali walau dibuka dari dua HP. Karena itu pencatatan otomatis menunggu tersambung ke internet.
+- Pengaturannya ada di field `auto` dan `autoS` (berlaku mulai tanggal) pada catatan rutin. Bulan yang sudah diproses ditandai di catatan `ra_<id rutin>`, dan id transaksinya `t_<id rutin>_<YYYY-MM>`.
+
 ## Favorit dan kalender
 
 - **Transaksi favorit:** centang **Simpan sebagai favorit** saat mencatat. Tombolnya muncul di atas Ringkasan dan Transaksi, dan sekali ketuk langsung tercatat hari ini dengan akun dan kategorinya (bisa diurungkan). Di formulir **+ Catat**, tombol favorit hanya mengisi formulir supaya jumlahnya bisa diubah dulu. Favorit diatur di **Pengaturan → Transaksi favorit**.
