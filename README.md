@@ -127,6 +127,18 @@ Di formulir tiap transaksi rutin (pengeluaran, pemasukan, atau cicilan), centang
 - **Transaksi favorit:** centang **Simpan sebagai favorit** saat mencatat. Tombolnya muncul di atas Ringkasan dan Transaksi, dan sekali ketuk langsung tercatat hari ini dengan akun dan kategorinya (bisa diurungkan). Di formulir **+ Catat**, tombol favorit hanya mengisi formulir supaya jumlahnya bisa diubah dulu. Favorit diatur di **Pengaturan → Transaksi favorit**.
 - **Kalender:** di tab Transaksi, ketuk ikon kalender di sebelah nama bulan untuk melihat pemasukan dan pengeluaran tiap tanggal. Ketuk tanggal untuk melihat transaksinya. **+ Catat** dan tombol favorit akan memakai tanggal yang dipilih.
 
+## Catat dengan kalimat
+
+Di formulir **+ Catat**, isi kolom **Tulis dengan kalimat**, misalnya `kopi 15rb tunai`. Formulir di bawahnya terisi sendiri dan ringkasannya tampil di bawah kolom itu. Tekan **Enter** (atau **Selesai** di papan ketik) untuk menyimpan. Setelah tersimpan, tombol **Urungkan** muncul sebentar.
+
+- **Jumlah:** `15rb`, `15.000`, `1,5jt`, `1jt500rb`, `lima belas ribu`, `2 x 15rb`. Angka ukuran seperti `10 kg` tidak dianggap jumlah.
+- **Akun:** nama akun di buku, misalnya `bri` untuk Bank BRI. `tunai` atau `cash` memakai akun berjenis tunai. Bila tidak disebut, dipakai akun terakhir.
+- **Tanggal:** `kemarin`, `2 hari lalu`, `hari jumat`, `tgl 20`, `20 des`. Bila tidak disebut, dipakai tanggal di formulir.
+- **Transfer:** `transfer 500rb dari bri ke dana biaya 2500`, `tarik tunai 500rb bri`, `top up gopay 50rb`.
+- **Kategori:** ditebak dari nama kategori, lalu transaksi lama yang mirip, lalu daftar kata umum di `kalimat.js`.
+
+Kalau ada yang belum terbaca, pesannya tampil merah dan Enter pindah ke isian itu, tidak langsung menyimpan. Isian yang sudah diubah sendiri tidak ditimpa kalimat. Kalimat hanya dibaca di perangkat, tidak dikirim ke layanan lain.
+
 ## Biaya transfer
 
 Saat mencatat **pengeluaran** atau **transfer**, centang **Ada biaya transfer**, lalu isi biayanya atau ketuk tombol cepat **BI-FAST Rp 2.500** / **Online Rp 6.500**. Biaya dicatat sebagai pengeluaran tersendiri di kategori **Biaya admin & transfer**, diambil dari akun yang sama, dan tampil sebagai baris "↳ Biaya" di bawah transaksinya. Biaya ikut berubah atau terhapus bersama transaksi utama, dan ikut tersimpan di transaksi favorit.
@@ -180,6 +192,7 @@ Kalau tampilan lama masih muncul di HP, tutup lalu buka lagi aplikasinya agar se
 | File | Fungsi |
 |---|---|
 | `index.html` | Seluruh aplikasi (HTML, CSS, JavaScript) |
+| `kalimat.js` | Pembaca kalimat untuk **Tulis dengan kalimat** |
 | `config.js` | Konfigurasi Firebase. Kalau dikosongkan, data hanya tersimpan di perangkat. |
 | `firestore.rules` | Aturan keamanan Firestore (salin ke Firebase Console) |
 | `manifest.json`, `sw.js`, `icon-*.png` | PWA: instal ke layar utama dan mode tanpa sinyal |

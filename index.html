@@ -29,6 +29,7 @@ window.DEMO=(()=>{try{return sessionStorage.getItem("bukukas.demo")==="1"}catch(
 try{if(!DEMO&&localStorage.getItem("bukukas.pin"))document.documentElement.dataset.kunci="pin"}catch(e){}
 </script>
 <script src="config.js"></script>
+<script src="kalimat.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
@@ -409,6 +410,7 @@ nav.tabs .in{scrollbar-width:none}nav.tabs .in::-webkit-scrollbar{display:none}
 .ck .ib{width:40px;height:44px}.ck .ib:disabled{opacity:.3;cursor:default}
 .note{font-size:13px;color:var(--mut);margin:10px 0}
 .ac{position:relative}
+.kal .note{margin:5px 0 0}.kal .note b{color:var(--ink);font-weight:600}.kal .note span{display:block;color:var(--red)}
 .acl{position:absolute;left:0;right:0;top:calc(100% + 4px);background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:0 10px 28px rgba(0,0,0,.18);z-index:4;max-height:264px;overflow:auto;padding:4px}
 .acl[hidden]{display:none}
 .aci{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 12px;padding:8px 10px;border-radius:8px;cursor:pointer;min-height:44px;align-items:center}
@@ -1052,8 +1054,9 @@ function openSettings(sub){if(typeof sub!=="function")sub=null;if(location.hash=
 let selId=null;function markSel(){$$(".row.sel").forEach(r=>r.classList.remove("sel"));if(selId)$$(".row").forEach(r=>{if(r.dataset.tx===selId||r.dataset.as===selId||r.dataset.pl===selId||r.dataset.lo===selId||r.dataset.rt===selId)r.classList.add("sel")})}
 
 function txForm(t={},pre={}){
-  const ed=!!t.id,ty=t.t||pre.t||"out",as=t.assetId?S.get(t.assetId):null,parts=spParts(t.id);
+  const ed=!!t.id,ty=t.t||pre.t||"out",as=t.assetId?S.get(t.assetId):null,parts=spParts(t.id),kal=!ed&&!pre.rtId&&!pre.planId&&!!window.Kalimat;
   open(`<h3>${ed?"Ubah transaksi":"Catat transaksi"}</h3>${ed&&t.by?`<p class="note" style="margin:-8px 0 10px">${[pencatat(t)&&"Dicatat oleh "+esc(pencatat(t)),t.by!==pencatat(t)&&"Terakhir diubah oleh "+esc(t.by)].filter(Boolean).join(" · ")}</p>`:""}
+  ${kal?`<div class="f kal"><label for="fK">Tulis dengan kalimat</label><input id="fK" placeholder="mis. kopi 15rb tunai" enterkeyhint="done" autocapitalize="off" maxlength="200" aria-describedby="fKH"><p class="note" id="fKH" aria-live="polite" hidden></p></div>`:""}
   <div class="seg seg3x"><button type="button" data-ty="out" aria-pressed="${ty==="out"}">Pengeluaran</button><button type="button" data-ty="in" aria-pressed="${ty==="in"}">Pemasukan</button><button type="button" data-ty="tf" aria-pressed="${ty==="tf"}">Transfer</button></div>
   <div class="f"><label for="fA">Jumlah (Rp)</label>${money("fA",t.amt?spTot(t):pre.amt)}</div>
   <div class="f2">${accSel("fAcc1",t.acc||pre.acc)}<div class="f" id="toWrap"><label for="fAcc2">Ke akun</label><select id="fAcc2">${accOpts(t.acc2||accs().map(a=>a.id).find(x=>x!==(t.acc||pre.acc||defAcc())))}</select></div></div>
@@ -1124,6 +1127,7 @@ function txForm(t={},pre={}){
   $("#fC").addEventListener("change",budHint);$("#fA").addEventListener("input",budHint);$("#fD").addEventListener("change",budHint);
   $$("[data-ty]").forEach(b=>b.onclick=()=>setTy(b.dataset.ty));
   noteAC(()=>cur,t.id,(o)=>{if(o.t!==cur)setTy(o.t);if(o.acc&&[...$("#fAcc1").options].some(x=>x.value===o.acc))$("#fAcc1").value=o.acc;if(o.t==="tf"&&o.acc2)$("#fAcc2").value=o.acc2;if([...$("#fC").options].some(x=>x.value===o.cat))$("#fC").value=o.cat;sb.set(o.t,o.cat,o.sub);if(!num($("#fA").value))$("#fA").value=nf.format(spTot(o));spHint()});$("#fIsA").onchange=()=>{tog();if($("#fIsA").checked){if(!$("#fAN").value)$("#fAN").value=$("#fN").value;$("#fC").value="Pembelian Aset";sb.draw()}};setTy(ty);if(parts.length){[t,...parts].forEach(x=>spAdd(x.cat,x.sub,x.amt));setTy(ty)}
+  if(kal)kalimatField({getTy:()=>cur,setTy,sb,tog,pre,spOn});
   if(ed)$("#fDel").onclick=()=>{const gone=[t];if(t.assetId&&S.get(t.assetId))gone.push(S.get(t.assetId));if(t.feeId&&S.get(t.feeId))gone.push(S.get(t.feeId));gone.push(...spParts(t.id));gone.forEach(o=>del(o.id));if(t.planId&&S.get(t.planId))put(t.planId,{...S.get(t.planId),done:false,txId:null,doneD:null});close();render();undoFn=null;lastDel=gone;toast("Transaksi dihapus",true)};
   $("#sheet").onsubmit=e=>{e.preventDefault();let amt=num($("#fA").value),P=null;
     if(spOn()){const r=sp.find(r=>!r.c[cur]);if(r){$("#"+r.id+"c").focus();toast("Pilih kategori untuk tiap bagian",false);return}
@@ -1143,7 +1147,39 @@ function txForm(t={},pre={}){
     if(!P&&$("#fFav").checked){const ex=favs().find(f=>f.t===o.t&&(f.note||"")===o.note&&f.acc===o.acc&&(o.t==="tf"?f.acc2===o.acc2:f.cat===o.cat));
       const fo={k:"fv",name:o.note||o.cat,t:o.t,amt:o.amt,cat:o.cat,sub:o.sub,acc:o.acc,acc2:o.acc2||null,note:o.note,fee:feeAmt||0,uses:ex?.uses||1,ts:ex?.ts||Date.now()};put(ex?.id||nid("fv"),fo)}
     if(o.planId&&S.get(o.planId))put(o.planId,{...S.get(o.planId),done:true,txId:id,doneD:o.d});
-    month=o.d.slice(0,7);close();render();toast(ed?"Perubahan disimpan":"Transaksi dicatat",false)};
+    const dariKal=kal&&$("#fK").value.trim()&&!wantA&&(P||!$("#fFav").checked)&&!$("#sheet").dataset.fav;
+    month=o.d.slice(0,7);close();render();
+    if(dariKal){const bagian=spParts(id).map(x=>x.id);lastDel=null;undoFn=()=>{S.has(id)&&del(id);o.feeId&&S.has(o.feeId)&&del(o.feeId);bagian.forEach(x=>S.has(x)&&del(x))};toast("Tercatat: "+(o.note||o.cat)+" "+rp(P?P.reduce((s,x)=>s+x.amt,0):amt)+(o.d!==today()?" · "+fmtD(o.d):""),true)}
+    else toast(ed?"Perubahan disimpan":"Transaksi dicatat",false)};
+}
+/* --- catat dengan kalimat ---
+   Mengisi formulir transaksi selagi kalimat ditulis (pembacanya di kalimat.js). Isian yang sudah diubah sendiri tidak ditimpa.
+   Enter menyimpan bila semuanya terbaca; bila ada yang perlu dicek, Enter pindah ke isian itu. */
+function kalimatField({getTy,setTy,sb,tog,pre,spOn}){
+  const K=$("#fK"),H=$("#fKH"),ubah={},ada=(q,v)=>[...$(q).options].some(x=>x.value===v);let ix=null,cek=[];
+  const awal={t:getTy(),acc:$("#fAcc1").value,d:$("#fD").value,amt:$("#fA").value,note:$("#fN").value};
+  const isi=()=>{const s=K.value.trim(),L=accs();ix??=Kalimat.indeks(all("tx"));
+    const r=s?Kalimat.baca(s,{today:today(),accs:L,defAcc:awal.acc,out:catOut(),in:catIn(),subs:subOf,riwayat:ix,t:ubah.t?getTy():null}):{t:awal.t,cek:[]};
+    const ty=ubah.t?getTy():r.t;if(ty!==getTy())setTy(ty);
+    if(ty!=="tf"&&!ubah.cat){const p=pre.cat&&ty===awal.t&&ada("#fC",pre.cat)?pre.cat:null,c=r.cat&&ada("#fC",r.cat)?r.cat:p||(s&&ada("#fC","Lainnya")?"Lainnya":$("#fC").options[0]?.value);
+      if(!r.cat&&p)r.cek=r.cek.filter(x=>x.f!=="cat");$("#fC").value=c;sb.set(ty,c,c===r.cat?r.sub:c===pre.cat?pre.sub:null)}
+    if(!ubah.acc)$("#fAcc1").value=r.acc||awal.acc;
+    if(!ubah.acc2&&ty==="tf")$("#fAcc2").value=(r.acc2!==$("#fAcc1").value&&r.acc2)||L.find(a=>a.id!==$("#fAcc1").value)?.id||awal.acc;
+    if(!ubah.d)$("#fD").value=r.d||awal.d;if(!ubah.amt)$("#fA").value=r.amt?nf.format(r.amt):awal.amt;if(!ubah.note)$("#fN").value=r.note||awal.note;
+    if(!ubah.fee){$("#fFee").checked=!!r.fee;$("#fFeeA").value=r.fee?nf.format(r.fee):""}
+    tog();cek=r.cek.filter(x=>!ubah[x.f]&&!(x.f==="cat"&&(ty==="tf"||spOn())));info(!!s)};
+  const info=on=>{H.hidden=!on;if(!on)return;const ty=getTy(),a=num($("#fA").value),d=$("#fD").value,f=$("#fFee").checked&&ty!=="in"?num($("#fFeeA").value):0,sub=ty!=="tf"&&subOn()?$("#fS").value:"";
+    H.innerHTML=[{out:"Pengeluaran",in:"Pemasukan",tf:"Transfer"}[ty],a?`<b class="num">${rp(a)}</b>`:"",f?"biaya "+rp(f):"",ty==="tf"?esc(accName($("#fAcc1").value)+" → "+accName($("#fAcc2").value)):(spOn()?"Dipecah":esc($("#fC").value+(sub?" / "+sub:"")))+" · "+esc(accName($("#fAcc1").value)),d===today()?"Hari ini":fmtD(d)].filter(Boolean).join(" · ")
+      +cek.map(x=>`<span>${esc(x.m)}</span>`).join("")};
+  const catat=(q,k,ev="change")=>$(q).addEventListener(ev,()=>{ubah[k]=true;cek=cek.filter(x=>x.f!==k);info(!!K.value.trim())});
+  catat("#fA","amt","input");catat("#fAcc1","acc");catat("#fAcc2","acc2");catat("#fD","d");catat("#fC","cat");catat("#fS","cat");catat("#fN","note","input");catat("#fFee","fee");catat("#fFeeA","fee","input");
+  $$("[data-ty]").forEach(b=>b.addEventListener("click",()=>{ubah.t=true;ubah.cat=false;if(K.value.trim())isi()}));
+  // setelah dipecah, kategori diatur per baris dan tidak lagi ditebak dari kalimat
+  for(const q of["#spBtn","#spNo","#spL"])$(q).addEventListener("click",()=>{ubah.cat=true;cek=cek.filter(x=>x.f!=="cat");setTimeout(()=>H.isConnected&&info(!!K.value.trim()))},true);
+  K.addEventListener("input",isi);
+  K.addEventListener("keydown",e=>{if(e.key!=="Enter"||e.isComposing)return;e.preventDefault();if(!K.value.trim())return;
+    if(!cek.length)return $("#sheet").requestSubmit();
+    const f=cek[0].f,q={amt:"#fA",cat:"#fC",acc:"#fAcc1",d:"#fD"}[f];if(q)$(q).focus();else K.blur()});
 }
 function asForm(a={}){
   const ed=!!a.id;
