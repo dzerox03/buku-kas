@@ -100,6 +100,12 @@ Akun adalah tempat saldo disimpan, misalnya Tunai, rekening BRI, atau DANA. Akun
 
 Di **Ringkasan**, ketuk kategori di diagram atau daftar rincian pengeluaran dan pemasukan. Halaman kategori menampilkan total bulan itu, grafik 8 bulan (ketuk bulannya untuk berpindah), dan transaksinya per tanggal. Ketuk transaksi untuk mengubahnya.
 
+## Subkategori
+
+Subkategori bersifat opsional: transaksi tetap bisa disimpan dengan kategori saja. Daftarnya diatur di **Pengaturan → Kategori** (ketuk **Subkategori** di bawah nama kategori), atau langsung dari formulir lewat pilihan **+ Tambah baru…**. Rinciannya tampil di halaman kategori (ketuk untuk menyaring), tab Laporan, dan ekspor CSV.
+
+**Pengaturan → Subkategori** menampilkan atau menyembunyikannya di perangkat itu saja. Menyembunyikan tidak menghapus subkategori yang sudah tercatat. Daftarnya disimpan di catatan `subcat`, dan pilihannya di field `sub` tiap catatan.
+
 ## Grafik kekayaan bersih
 
 Buka tab **Laporan**, atau ketuk **Kekayaan bersih** di tab **Aset**. Grafiknya menampilkan 1 tahun, 3 tahun, atau semua bulan. Ketuk Kas, Emas, Aset lain, Piutang, atau Utang untuk melihat grafiknya sendiri-sendiri, dan geser jari di grafik untuk membaca nilai tiap bulan.

@@ -140,5 +140,16 @@ window.demoData = () => {
   add("d_f1", { k: "fv", name: "Bensin", t: "out", amt: 40000, cat: "Transportasi", note: "Bensin", acc: "d_ac_tunai", uses: 6, ts: T0 + 1 });
   add("d_f2", { k: "fv", name: "Sayur dan lauk", t: "out", amt: 75000, cat: "Belanja Rumah", note: "Sayur dan lauk", acc: "d_ac_tunai", uses: 4, ts: T0 + 2 });
   add("d_f3", { k: "fv", name: "Isi dompet", t: "tf", amt: 200000, cat: "Transfer", note: "Isi dompet digital", acc: "d_ac_gaji", acc2: "d_ac_dompet", uses: 2, ts: T0 + 3 });
+  /* subkategori: ditentukan dari catatannya; sebagian sengaja dibiarkan tanpa subkategori */
+  const SUB = {
+    "Makan & Minum": { "Makan di luar": ["Makan siang", "Nasi goreng", "Bakso", "Makan keluarga", "Sate ayam"], "Jajan & kopi": ["Kopi dan camilan", "Martabak"] },
+    "Transportasi": { "Bensin": ["Bensin"], "Parkir & tol": ["Parkir dan tol"], "Ojek": ["Ojek daring"] },
+    "Tagihan & Utilitas": { "Listrik": ["Listrik rumah"], "Internet": ["Internet rumah"], "Air": ["Air PDAM"], "Sewa": ["Sewa rumah"] },
+    "Belanja Rumah": { "Bahan makanan": ["Beras 10 kg", "Sayur dan lauk", "Minyak goreng dan telur"], "Kebutuhan rumah": ["Gas elpiji", "Sabun dan deterjen"] }
+  };
+  const subs = {}, byNote = {};
+  for (const c in SUB) { subs[c] = Object.keys(SUB[c]); for (const s in SUB[c]) SUB[c][s].forEach(x => byNote[c + "|" + x] = s); }
+  for (const o of Object.values(items)) if (o.k === "tx" || o.k === "rt" || o.k === "fv") { const s = byNote[o.cat + "|" + (o.k === "rt" ? o.name : o.note)]; if (s) o.sub = s; }
+  add("subcat", { k: "sc", out: subs, in: {} });
   return items;
 };
