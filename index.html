@@ -573,8 +573,11 @@ const LS="bukukas.v1";
 function lsLoad(){if(DEMO)return;try{const o=JSON.parse(localStorage.getItem(LS)||"{}");S=new Map(Object.entries(o))}catch(e){}}
 let lsT=null;function lsSave(){if(DEMO)return;clearTimeout(lsT);lsT=setTimeout(()=>{try{localStorage.setItem(LS,JSON.stringify(Object.fromEntries(S)))}catch(e){toast("Penyimpanan perangkat penuh",false)}},150)}
 let chain=Promise.resolve();
-function put(id,o){if(col&&window.__byEmail&&window.__byEmail())o={...o,by:window.__byEmail()};S.set(id,{...o,id});if(col){const body={...o,id};chain=chain.then(()=>col.doc(id).set(body)).catch(onErr)}else lsSave()}
-function del(id){S.delete(id);if(col){chain=chain.then(()=>col.doc(id).delete()).catch(onErr)}else lsSave()}
+function put(id,o){if(col&&window.__byEmail&&window.__byEmail())o={...o,by:window.__byEmail()};S.set(id,{...o,id});if(col)tulis(id,{...o,id});else lsSave()}
+// di awan, catatan yang dihapus menjadi penanda _x supaya perangkat lain ikut tahu tanpa membaca ulang semuanya
+function del(id){S.delete(id);if(col)tulis(id,{_x:true});else lsSave()}
+// langsung diserahkan ke Firestore (tidak menunggu jawaban server), jadi catatan luring tidak hilang bila aplikasi ditutup
+function tulis(id,b){const r=col.doc(id),p=(async()=>r.set({...b,_u:firebase.firestore.FieldValue.serverTimestamp()}))().catch(onErr);chain=Promise.all([chain,p])}
 function onErr(e){toast(e&&e.code==="quota_exceeded"?"Penyimpanan penuh, hapus data lama":"Gagal menyimpan, coba lagi",false)}
 // ikon awan: ok = tersimpan, busy = sedang berjalan, warn = perlu diketahui (tulisannya ikut tampil)
 function setSync(t){$("#sync").textContent=/belum masuk/.test(t)?"Belum masuk":/^Mode demo/.test(t)?"Mode demo":t;const b=$("#syncB");b.dataset.s=/^Tersimpan di awan/.test(t)?"ok":/^(Memuat|Menyambungkan|Menyimpan)/.test(t)?"busy":"warn";b.setAttribute("aria-label","Status penyimpanan: "+t);b.title=t;const s2=$("#sync2");if(s2)s2.textContent=t}
@@ -1696,61 +1699,134 @@ async function ensureOwnBook(u){
   try{const old=await fs.collection("users/"+u.uid+"/items").get();let bt=fs.batch(),n=0;
     for(const d of old.docs){bt.set(fs.doc("books/"+id+"/items/"+d.id),d.data());if(++n%400===0){await bt.commit();bt=fs.batch()}}
     if(n%400)await bt.commit()}catch(e){console.warn("migrasi lama",e)}}
-function openBook(id){
-  if(unsub){unsub();unsub=null}if(unsubBook){unsubBook();unsubBook=null}
+/* ---------- sinkron hemat ----------
+   Setiap catatan di awan punya _u (waktu server saat terakhir ditulis). Perangkat menyimpan salinan buku di IndexedDB beserta
+   _u terbaru yang sudah dilihat, lalu hanya meminta catatan dengan _u sesudahnya. Seluruh buku dibaca ulang bila: belum ada
+   salinan, salinan sudah lama, tanda book.rs berubah (hapus massal), atau jumlah catatan tidak cocok dengan server. */
+const SEHARI=864e5,PENUH_HARI=30,NISAN_HARI=45,TRANSISI="2027-02-01"; // NISAN_HARI harus lebih besar dari PENUH_HARI
+const simpanan={db:null,
+  buka(){return this.db||(this.db=new Promise((ok,no)=>{const r=indexedDB.open("bukukas",1);r.onupgradeneeded=()=>r.result.createObjectStore("buku");r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)}))},
+  async pakai(mode,f){try{const d=await this.buka();return await new Promise((ok,no)=>{const t=d.transaction("buku",mode),q=f(t.objectStore("buku"));t.oncomplete=()=>ok(q.result);t.onerror=t.onabort=()=>no(t.error)})}catch(e){console.warn("simpanan",e);return null}},
+  ambil(k){return this.pakai("readonly",o=>o.get(k))},taruh(k,v){return this.pakai("readwrite",o=>o.put(v,k))},hapus(k){return this.pakai("readwrite",o=>o.delete(k))},kosongkan(){return this.pakai("readwrite",o=>o.clear())}};
+// sk: keadaan sinkron buku yang sedang dibuka. C = catatan yang sudah pasti ada di server, T = _u terbaru.
+let sk=null,skTm=null;
+const bersih=(x,id)=>{const o={};for(const f of Object.keys(x).sort())if(f!=="_u")o[f]=x[f];o.id=id;return o};
+const lebihBaru=(a,b)=>!b||a.s>b.s||(a.s===b.s&&a.n>b.n);
+function skSimpan(k,now){clearTimeout(skTm);skTm=null;if(!k||!k.C||k.bulk)return;
+  const go=()=>{skTm=null;simpanan.taruh(k.key,{v:1,T:k.T,penuh:k.penuh,rs:k.rs,items:[...k.C.values()]})};now?go():skTm=setTimeout(go,800)}
+function skTutup(){if(skTm&&sk)skSimpan(sk,true);sk=null}
+addEventListener("pagehide",()=>{if(skTm&&sk)skSimpan(sk,true)});
+function skPasti(k,docs){for(const d of docs){if(d.metadata.hasPendingWrites)continue;const x=d.data();x._x?k.C.delete(d.id):k.C.set(d.id,bersih(x,d.id));
+  if(x._u&&x._u.seconds!==undefined){const t={s:x._u.seconds,n:x._u.nanoseconds};if(lebihBaru(t,k.T))k.T=t}}}
+function skStatus(k,snap){clearTimeout(k.timer);k.tunda=snap.metadata.hasPendingWrites;
+  setSync((k.tunda?"Menyimpan…":"Tersimpan di awan")+((book.emails||[]).length>1?" · bersama "+(book.emails.length-1)+" orang":""))}
+function skSiap(k){if(ready)return;ready=true;
+  let loc={};try{loc=JSON.parse(localStorage.getItem(LS)||"{}")}catch(e){}
+  if(!S.size&&k.own&&Object.keys(loc).length){for(const[i,o]of Object.entries(loc))put(i,o);try{localStorage.removeItem(LS)}catch(e){}}}
+function skGagal(k,e){clearTimeout(k.timer);col=null;
+  if(e.code==="permission-denied"&&!k.own){simpanan.hapus(k.key);clearTimeout(skTm);skTm=null;toast("Akses ke buku ini sudah dicabut",false);try{localStorage.removeItem("bukukas.book")}catch(x){}openBook("b_"+fbUser.uid)}
+  else{setSync("Gagal tersambung: "+(e.code||"error"));toast("Firebase menolak akses. Periksa aturan Firestore.",false)}}
+// REST Firestore: dipakai untuk membaca seluruh buku dan menghitung catatan. Lewat SDK, setiap catatan yang sudah dihapus
+// tetapi masih ada di cache SDK akan ditanyakan satu per satu ke server (lambat dan ikut dihitung sebagai pembacaan).
+async function skRest(k,aksi,isi){const tk=await fbUser.getIdToken(),r=await fetch("https://firestore.googleapis.com/v1/projects/"+FB.projectId+"/databases/(default)/documents/books/"+k.id+":"+aksi,
+    {method:"POST",headers:{Authorization:"Bearer "+tk,"Content-Type":"application/json"},body:JSON.stringify(isi)});
+  if(!r.ok){const e=new Error("server "+r.status);e.status=r.status;throw e}return r.json()}
+const restWaktu=t=>{const[a,b]=t.replace(/Z$/,"").split(".");return{s:Date.parse(a+"Z")/1000,n:+((b||"")+"000000000").slice(0,9)}};
+const restMap=f=>Object.fromEntries(Object.entries(f||{}).map(([a,v])=>[a,restNilai(v)]));
+function restNilai(v){if("integerValue"in v)return+v.integerValue;if("doubleValue"in v)return+v.doubleValue;if("stringValue"in v)return v.stringValue;if("booleanValue"in v)return v.booleanValue;
+  if("mapValue"in v)return restMap(v.mapValue.fields);if("arrayValue"in v)return(v.arrayValue.values||[]).map(restNilai);if("timestampValue"in v){const t=restWaktu(v.timestampValue);return new firebase.firestore.Timestamp(t.s,t.n)}return null}
+// baca seluruh buku, lalu lanjut dengan perubahan saja
+async function skPenuh(k){if(k.unduh){k.lagi=true;return}k.unduh=true;let gagal=0;
+  try{for(;;){k.lagi=false;k.perlu=false;let L,rs;
+    try{await fs.waitForPendingWrites();if(sk!==k)return;rs=book.rs||"";L=await skRest(k,"runQuery",{structuredQuery:{from:[{collectionId:"items"}]}})}
+    catch(e){if(sk!==k)return;console.warn("unduh",e);if(e.status===403)return skGagal(k,{code:"permission-denied"});
+      if(e.status===429){clearTimeout(k.timer);setSync("Batas harian server tercapai · coba lagi nanti")}
+      await new Promise(r=>{const t=setTimeout(r,e.status===429?6e5:Math.min(3e5,5000*2**gagal++));addEventListener("online",()=>{clearTimeout(t);r()},{once:true})});if(sk!==k)return;continue}
+    if(sk!==k)return;if(k.bulk){k.lagi=true;await new Promise(r=>setTimeout(r,1000));if(sk!==k)return;continue}
+    const C=new Map(),tua=[];let T=null;
+    for(const{document:d}of L){if(!d)continue;const id=d.name.split("/").pop(),x=restMap(d.fields),t=x._u&&x._u.seconds!==undefined?{s:x._u.seconds,n:x._u.nanoseconds}:null;
+      if(t&&lebihBaru(t,T))T=t;if(!x._x)C.set(id,bersih(x,id));else if(t&&t.s*1000<Date.now()-NISAN_HARI*SEHARI)tua.push(id)}
+    k.C=C;k.T=T;k.penuh=Date.now();k.rs=rs;S=new Map(C);col=k.c;skSiap(k);skSelisih(k);render();bookBanner();skSimpan(k,true);
+    if(tua.length){const bt=fs.batch();tua.slice(0,400).forEach(i=>bt.delete(k.c.doc(i)));bt.commit().catch(()=>{})}
+    if(!k.lagi&&(book.rs||"")===rs)return}}finally{k.unduh=false}}
+// belum ada salinan: sambil mengunduh, tampilkan isi cache SDK (berguna saat luring)
+async function skAwal(k){skPenuh(k);try{const q=await k.c.get({source:"cache"});if(sk!==k||k.C||q.empty)return;
+  S=new Map();for(const d of q.docs){const x=d.data();if(!x._x)S.set(d.id,bersih(x,d.id))}col=k.c;render()}catch(e){}}
+function skSelisih(k){const lama=unsub;k.segar=false;const putar=k.putar=(k.putar||0)+1;
+  // orderBy+startAfter, bukan where(">"): hanya cara ini yang ikut memuat tulisan yang belum terkirim (_u-nya masih menunggu server)
+  let q=k.c.orderBy("_u");if(k.T)q=q.startAfter(new firebase.firestore.Timestamp(k.T.s,k.T.n));
+  unsub=q.onSnapshot({includeMetadataChanges:true},snap=>{if(sk!==k||k.putar!==putar)return;
+    const fresh=!snap.metadata.fromCache,hilang=[];
+    for(const ch of snap.docChanges({includeMetadataChanges:true})){if(ch.type==="removed"){hilang.push(ch.doc.id);continue}
+      const x=ch.doc.data();x._x?S.delete(ch.doc.id):S.set(ch.doc.id,bersih(x,ch.doc.id))}
+    if(fresh){skPasti(k,snap.docs);skStatus(k,snap);skSiap(k);skSimpan(k)}
+    render();bookBanner();
+    if(hilang.length&&!k.bulk){if(hilang.length>20)return skPenuh(k);hilang.forEach(i=>skHilang(k,i))}
+    if(fresh&&!k.segar){k.segar=true;
+      const batas=today()<TRANSISI?1:PENUH_HARI; // selama masa transisi mungkin masih ada HP dengan versi lama yang menulis tanpa _u
+      if(k.perlu||Date.now()-k.penuh>batas*SEHARI||k.penuh>Date.now()+SEHARI)return skPenuh(k);
+      skCocok(k)}},e=>{if(sk===k)skGagal(k,e)});
+  if(lama)lama()}
+// keluar dari hasil "perubahan" belum tentu terhapus (penulisan ditolak, atau ditulis versi lama): tanya server
+async function skHilang(k,id){try{const d=await k.c.doc(id).get({source:"server"});if(sk!==k)return;const x=d.exists?d.data():null;
+  if(!x||x._x){S.delete(id);k.C.delete(id)}else{S.set(id,bersih(x,id));if(!d.metadata.hasPendingWrites)k.C.set(id,bersih(x,id))}
+  skSimpan(k);render()}catch(e){}}
+async function skHitung(k){const f=async w=>+(await skRest(k,"runAggregationQuery",{structuredAggregationQuery:{structuredQuery:{from:[{collectionId:"items"}],...w},aggregations:[{alias:"n",count:{}}]}}))[0].result.aggregateFields.n.integerValue;
+  const[n,x]=await Promise.all([f({}),f({where:{fieldFilter:{field:{fieldPath:"_x"},op:"EQUAL",value:{booleanValue:true}}}})]);return n-x}
+// jumlah catatan harus sama dengan server; satu hitungan hanya dihitung 1 pembacaan per 1.000 catatan
+async function skCocok(k){try{for(let i=0;i<2;i++){if(i)await new Promise(r=>setTimeout(r,3000));if(sk!==k||k.unduh||k.tunda||k.bulk)return;
+    if(await skHitung(k)===k.C.size)return}
+  if(sk===k&&!k.unduh&&!k.tunda&&!k.bulk&&!k.ulang){k.ulang=true;skPenuh(k)}}catch(e){console.warn("cocok",e)}}
+async function openBook(id){
+  skTutup();if(unsub){unsub();unsub=null}if(unsubBook){unsubBook();unsubBook=null}
   book=books.find(b=>b.id===id)||{id};col=null;ready=false;S=new Map();render();
   try{localStorage.setItem("bukukas.book",id)}catch(e){}
-  const own=book.owner===fbUser.uid;setSync("Menyambungkan…");
-  unsubBook=fs.doc("books/"+id).onSnapshot(d=>{if(d.exists){book={id,...d.data()};const k=books.findIndex(b=>b.id===id);if(k>=0)books[k]=book}},()=>{});
-  const c=fs.collection("books/"+id+"/items");
-  const timer=setTimeout(()=>setSync("Server belum terjangkau · mode luring"),10000);
-  unsub=c.onSnapshot({includeMetadataChanges:true},snap=>{
-    const fresh=!snap.metadata.fromCache;
-    if(!ready&&!fresh&&snap.empty)return;
-    col=c;
-    if(!ready&&fresh){ready=true;
-      let loc={};try{loc=JSON.parse(localStorage.getItem(LS)||"{}")}catch(e){}
-      if(snap.empty&&own&&Object.keys(loc).length){S=new Map(Object.entries(loc));for(const[k,o]of S)put(k,o);try{localStorage.removeItem(LS)}catch(e){}render();return}}
-    S=new Map(snap.docs.map(x=>[x.id,{...x.data(),id:x.id}]));
-    if(fresh){clearTimeout(timer);setSync((snap.metadata.hasPendingWrites?"Menyimpan…":"Tersimpan di awan")+((book.emails||[]).length>1?" · bersama "+(book.emails.length-1)+" orang":""))}
-    render();bookBanner()},
-  e=>{clearTimeout(timer);col=null;
-    if(e.code==="permission-denied"&&!own){toast("Akses ke buku ini sudah dicabut",false);try{localStorage.removeItem("bukukas.book")}catch(x){}openBook("b_"+fbUser.uid)}
-    else{setSync("Gagal tersambung: "+(e.code||"error"));toast("Firebase menolak akses. Periksa aturan Firestore.",false)}});
-}
+  const k=sk={id,key:fbUser.uid+"/"+id,own:book.owner===fbUser.uid,c:fs.collection("books/"+id+"/items"),C:null,T:null,penuh:0,rs:""};
+  setSync("Menyambungkan…");k.timer=setTimeout(()=>{if(sk===k)setSync("Server belum terjangkau · mode luring")},10000);
+  unsubBook=fs.doc("books/"+id).onSnapshot({includeMetadataChanges:true},d=>{if(sk!==k||!d.exists)return;
+    book={id,...d.data()};const i=books.findIndex(b=>b.id===id);if(i>=0)books[i]=book;
+    if(!d.metadata.fromCache&&!d.metadata.hasPendingWrites&&k.C&&!k.bulk&&(book.rs||"")!==k.rs)skPenuh(k)},()=>{});
+  const r=await simpanan.ambil(k.key);if(sk!==k)return;
+  if(!r||r.v!==1||!Array.isArray(r.items))return skAwal(k);
+  k.C=new Map(r.items.map(o=>[o.id,o]));k.T=r.T;k.penuh=r.penuh;k.rs=r.rs||"";
+  S=new Map(k.C);col=k.c;render();skSelisih(k)}
+// hapus massal: catatan benar-benar dihapus (tanpa penanda), lalu book.rs diganti supaya perangkat lain membaca ulang bukunya
+function massal(dels,puts){const k=sk,by=myEmail(),_u=firebase.firestore.FieldValue.serverTimestamp(),ops=[...puts.map(([i,o])=>[i,{...o,id:i,by}]),...dels.map(i=>[i])],bt=[];
+  for(let i=0;i<ops.length;i+=400){const part=ops.slice(i,i+400);bt.push({n:part.length,kirim(){const b=fs.batch();
+    for(const[i,o]of part){if(o){S.set(i,o);b.set(k.c.doc(i),{...o,_u})}else{S.delete(i);b.delete(k.c.doc(i))}}return b.commit()}})}
+  return{k,bt,async mulai(){k.bulk=true;clearTimeout(skTm);skTm=null;if(dels.length)await simpanan.hapus(k.key)},
+    tanda(){if(!dels.length)return Promise.resolve();k.rs=nid("rs");return fs.doc("books/"+k.id).update({rs:k.rs})},
+    selesai(ok){k.bulk=false;if(ok)dels.forEach(i=>k.C.delete(i));if(sk!==k)return;if(ok)skSimpan(k,true);else skPenuh(k)}}}
 function rulesHint(show){const box=$("#inbox");box.querySelector(".rh")?.remove();if(!show)return;
   const d=document.createElement("div");d.className="inb rh";d.style.borderColor="var(--red)";
   d.innerHTML='<span><b>Firebase menolak akses (permission-denied).</b> Aturan keamanan Firestore belum memakai versi terbaru. Salin seluruh isi file <b>firestore.rules</b> dari GitHub ke Firebase → Firestore Database → Rules, tekan <b>Publish</b>, lalu muat ulang halaman ini. Data di perangkat ini aman dan akan dipindahkan setelahnya.</span>';box.prepend(d)}
 async function startUser(u){
   await ensureOwnBook(u);
   let first=true;
-  unsubBooks=fs.collection("books").where("emails","array-contains",myEmail()).onSnapshot(q=>{
+  unsubBooks=fs.collection("books").where("emails","array-contains",myEmail()).onSnapshot({includeMetadataChanges:true},q=>{
+    // pertama kali di perangkat ini: tunggu jawaban server, supaya buku bersama tidak terlewat
+    if(first&&q.metadata.fromCache&&!localStorage.getItem("bukukas.book"))return;
     books=q.docs.map(d=>({id:d.id,...d.data()}));
     if(first){first=false;let pref=null;try{pref=localStorage.getItem("bukukas.book")}catch(e){}
       const shared=books.find(b=>b.owner!==u.uid);
       const pick=books.find(b=>b.id===pref)||shared||books.find(b=>b.owner===u.uid)||books[0];
       if(shared&&pick.id===shared.id)try{localStorage.setItem("bukukas.seen."+shared.id,"1")}catch(e){}
-      if(pick)openBook(pick.id)}else bookBanner()},
+      if(pick)openBook(pick.id)}
+    else if(!q.metadata.fromCache&&sk&&!sk.own&&!books.some(b=>b.id===sk.id))skGagal(sk,{code:"permission-denied"});
+    else bookBanner()},
     e=>{if(e.code==="permission-denied"){setSync("Aturan Firestore belum diperbarui");rulesHint(true)}else toast("Gagal membaca daftar buku: "+(e.code||e.message),false)});
 }
 window.__byEmail=()=>fbUser?myEmail():"";
 // tulis banyak dokumen sekaligus (pemulihan cadangan besar) dengan batch Firestore
 // hapus banyak dokumen sekaligus dengan batch Firestore
-window.bulkDel=async(ids,onProg)=>{if(!fs||!book||!col)throw new Error("belum tersambung");
-  let bt=fs.batch(),n=0;
-  for(const id of ids){S.delete(id);bt.delete(col.doc(id));if(++n%400===0){await bt.commit();bt=fs.batch();onProg&&onProg(n)}}
-  if(n%400)await bt.commit();onProg&&onProg(n)};
-window.bulkPut=async(entries,onProg)=>{if(!fs||!book||!col)throw new Error("belum tersambung");
-  const by=myEmail();let bt=fs.batch(),n=0;
-  for(const[id,v]of entries){const body={...v,id,by};S.set(id,body);bt.set(col.doc(id),body);
-    if(++n%400===0){await bt.commit();bt=fs.batch();onProg&&onProg(n)}}
-  if(n%400)await bt.commit();onProg&&onProg(n)};
+const bulkRun=async(dels,puts,onProg)=>{if(!fs||!book||!col||!sk||!sk.C)throw new Error("belum tersambung");if(!dels.length&&!puts.length)return;
+  const m=massal(dels,puts);let n=0,ok=false;await m.mulai();try{for(const b of m.bt){await b.kirim();onProg&&onProg(n+=b.n)}await m.tanda();ok=true}finally{m.selesai(ok)}};
+window.bulkDel=(ids,onProg)=>bulkRun(ids,[],onProg);
+window.bulkPut=(entries,onProg)=>bulkRun([],entries,onProg);
 // buku baru: semua batch langsung diantrekan, jadi bila sambungan putus Firestore melanjutkan sisanya sendiri
-window.bulkAll=async(dels,puts,onProg)=>{if(!fs||!book||!col)throw new Error("belum tersambung");
-  const by=myEmail(),c=col,ops=[...puts.map(([id,o])=>[id,{...o,id,by}]),...dels.map(id=>[id])],jobs=[];let n=0;
-  for(let i=0;i<ops.length;i+=400){const part=ops.slice(i,i+400),bt=fs.batch();for(const[id,o]of part)o?bt.set(c.doc(id),o):bt.delete(c.doc(id));
-    jobs.push(bt.commit().then(()=>onProg&&onProg(n+=part.length,ops.length)))}
-  await Promise.all(jobs)};
+window.bulkAll=async(dels,puts,onProg)=>{if(!fs||!book||!col||!sk||!sk.C)throw new Error("belum tersambung");
+  const m=massal(dels,puts),N=dels.length+puts.length;let n=0,ok=false;await m.mulai();
+  try{const jobs=m.bt.map(b=>b.kirim().then(()=>onProg&&onProg(n+=b.n,N)));jobs.push(m.tanda());await Promise.all(jobs);ok=true}finally{m.selesai(ok)}};
 window.bukuInfo=()=>({lain:Math.max(0,(book?.emails?.length||1)-1),nama:book?.name||"Buku kas"});
 window.serverCek=()=>fs.doc("books/"+book.id).get({source:"server"});
 window.acctInfo=()=>!useFB?null:!fbUser?{t:"Masuk dengan Google",s:"Belum masuk. Data hanya tersimpan di perangkat ini.",go:signIn}:{t:"Pengguna buku ini",s:(fbUser.email||"Sudah masuk")+(book?.emails?.length>1?" · bersama "+(book.emails.length-1)+" orang":""),go:userForm};
@@ -1789,8 +1865,8 @@ if(useFB)(async()=>{try{
   try{await fs.enablePersistence({synchronizeTabs:true})}catch(e){}
   firebase.auth().getRedirectResult().then(pinLupaHasil).catch(e=>toast("Gagal masuk: "+(e.code||e.message),false));
   firebase.auth().onAuthStateChanged(u=>{
-    [unsub,unsubBook,unsubBooks].forEach(f=>f&&f());unsub=unsubBook=unsubBooks=null;col=null;ready=false;fbUser=u;authOk=true;book=null;books=[];
-    if(!u){S=new Map();lsLoad();render();setSync("Di perangkat ini · belum masuk");loginBanner(true);$("#inbox .bk")?.remove();return}
+    skTutup();[unsub,unsubBook,unsubBooks].forEach(f=>f&&f());unsub=unsubBook=unsubBooks=null;col=null;ready=false;fbUser=u;authOk=true;book=null;books=[];
+    if(!u){simpanan.kosongkan();S=new Map();lsLoad();render();setSync("Di perangkat ini · belum masuk");loginBanner(true);$("#inbox .bk")?.remove();return}
     loginBanner(false);rulesHint(false);setSync("Menyambungkan…");S=new Map();lsLoad();render();
     startUser(u).catch(e=>{setSync("Gagal tersambung: "+(e.code||"error"));toast("Firebase menolak akses. Periksa aturan Firestore (versi terbaru di firestore.rules).",false)});
   });

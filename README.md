@@ -128,6 +128,18 @@ Kalau seseorang punya lebih dari satu buku (miliknya sendiri dan buku bersama), 
 
 > Setiap kali `firestore.rules` diperbarui, salin ulang isinya ke **Firebase → Firestore → Rules**, lalu tekan **Publish**.
 
+## Hemat pembacaan Firebase
+
+Firestore menghitung setiap catatan yang diunduh sebagai satu pembacaan. Supaya kuota gratis tidak cepat habis, aplikasi menyimpan salinan buku di perangkat (IndexedDB `bukukas`) dan hanya meminta catatan yang berubah sejak terakhir dibuka.
+
+- Setiap catatan punya `_u`, yaitu waktu server saat terakhir ditulis. Setiap alat lain yang menulis ke Firestore juga wajib mengisinya.
+- Catatan yang dihapus menjadi penanda `{_x: true, _u}` selama 45 hari, supaya perangkat lain ikut menghapusnya.
+- Hapus massal benar-benar menghapus catatannya, lalu mengganti `rs` di dokumen buku supaya semua perangkat membaca ulang.
+- Seluruh buku dibaca ulang bila belum ada salinan, salinannya lebih tua dari 30 hari (1 hari sampai 31 Januari 2027, selama mungkin masih ada HP dengan versi lama), `rs` berubah, atau jumlah catatannya tidak cocok dengan server.
+- Keluar akun menghapus salinan ini dari perangkat.
+
+`firestore.rules` tidak berubah.
+
 ## 6. Instal di HP atau tablet
 
 Buka alamat Vercel di Chrome, ketuk menu ⋮, lalu pilih **Instal aplikasi**. Aplikasi tetap bisa dibuka dan mencatat tanpa sinyal, dan data disinkronkan ke Firebase begitu online lagi.
