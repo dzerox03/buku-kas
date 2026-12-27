@@ -258,6 +258,7 @@ nav.tabs .in{scrollbar-width:none}nav.tabs .in::-webkit-scrollbar{display:none}
   <div class="tools" id="txFil" hidden>
     <select id="fType" aria-label="Jenis"><option value="">Semua jenis</option><option value="in">Pemasukan</option><option value="out">Pengeluaran</option><option value="tf">Transfer</option></select>
     <select id="fAcc" aria-label="Akun"></select>
+    <select id="fBy" aria-label="Dicatat oleh"></select>
     <button class="ib" id="copyCsv" data-tb>Salin CSV</button>
   </div>
   <div class="favbar" hidden></div>
@@ -596,7 +597,10 @@ const LS="bukukas.v1";
 function lsLoad(){if(DEMO)return;try{const o=JSON.parse(localStorage.getItem(LS)||"{}");S=new Map(Object.entries(o))}catch(e){}}
 let lsT=null;function lsSave(){if(DEMO)return;clearTimeout(lsT);lsT=setTimeout(()=>{try{localStorage.setItem(LS,JSON.stringify(Object.fromEntries(S)))}catch(e){toast("Penyimpanan perangkat penuh",false)}},150)}
 let chain=Promise.resolve();
-function put(id,o){if(col&&window.__byEmail&&window.__byEmail())o={...o,by:window.__byEmail()};S.set(id,{...o,id});if(col)tulis(id,{...o,id});else lsSave()}
+// by: siapa yang terakhir menyimpan; cb: siapa yang pertama mencatat transaksi (tidak berubah saat diedit orang lain; "?" = tidak diketahui)
+function put(id,o){const me=col&&window.__byEmail?window.__byEmail():"";
+  if(me){if(o.k==="tx"){const old=S.get(id),cb=o.cb||old?.cb||o.by||old?.by||(old||o.id?"?":me);o={...o,cb}}o={...o,by:me}}
+  S.set(id,{...o,id});if(col)tulis(id,{...o,id});else lsSave()}
 // di awan, catatan yang dihapus menjadi penanda _x supaya perangkat lain ikut tahu tanpa membaca ulang semuanya
 function del(id){rtLewati(S.get(id));S.delete(id);if(col)tulis(id,{_x:true});else lsSave()}
 // langsung diserahkan ke Firestore (tidak menunggu jawaban server), jadi catatan luring tidak hilang bila aplikasi ditutup
@@ -951,18 +955,25 @@ function rKat(){const K=katOf();if(!K)return;if(!subOn())katSub=null;const out=K
   box.innerHTML=`<svg viewBox="0 0 ${W} ${H}" role="group" aria-label="${esc(K.c)} per bulan, 8 bulan">${ms.map((m,i)=>`<g data-m="${m}" role="button" tabindex="0" aria-label="${mLabel(m)}: ${rp(vs[i])}"${m===month?' aria-current="true"':""}><rect x="${pl+bw*i}" y="0" width="${bw}" height="${H}" rx="8" fill="${m===month?"var(--mist)":"transparent"}"/><title>${mLabel(m)}: ${rp(vs[i])}</title><text x="${X(i)}" y="${H-9}" text-anchor="middle"${m===month?' class="on"':""}>${BLN[+m.slice(5)-1]}</text></g>`).join("")}<g pointer-events="none">${tk.map(t=>`<path d="M${pl} ${Y(t)}H${W}" stroke="var(--line)"/><text x="${pl-8}" y="${Y(t)+4}" text-anchor="end">${nwShort(t)}</text>`).join("")}<path d="M${vs.map((n,i)=>X(i)+" "+Y(n)).join("L")}" fill="none" stroke="${col}" stroke-width="2" stroke-linejoin="round"/>${vs.map((n,i)=>`<circle cx="${X(i)}" cy="${Y(n)}" r="${ms[i]===month?6:4}" fill="${col}" stroke="var(--bg)" stroke-width="2"/>`).join("")}</g></svg>`}
 // pencarian dan filter disembunyikan di balik ikon; selalu tampil selama masih dipakai
 let txQo=false,txFo=false;
+const pencatat=t=>t.cb==="?"?"":t.cb||t.by||"",mail0=e=>e.split("@")[0];
+// pilihan filter "dicatat oleh": anggota buku dan siapa pun yang pernah mencatat; kosong bila hanya satu orang. "?" = tanpa nama pencatat
+function byOpts(){const me=window.__byEmail?window.__byEmail():"";if(!me)return[];
+  const set=new Set([me,...(window.bukuInfo?bukuInfo().emails:[])]);let anon=false;for(const t of all("tx")){const p=pencatat(t);p?set.add(p):anon=true}
+  if(set.size<2)return[];const L=[...set],nm=e=>L.some(x=>x!==e&&mail0(x)===mail0(e))?e:mail0(e);
+  return[...L.map(e=>[e,e===me?"saya":nm(e)]),...(anon?[["?","Pencatat tidak diketahui"]]:[])]}
 function rTx(){
   const q=$("#q").value.trim().toLowerCase(),ft=$("#fType").value;
   const fa=$("#fAcc").value,L0=accs(true);$("#fAcc").innerHTML='<option value="">Semua akun</option>'+L0.map(a=>`<option value="${esc(a.id)}"${a.id===fa?" selected":""}>${esc(a.name)}</option>`).join("");$("#fAcc").value=fa;$("#fAcc").hidden=L0.length<2;
-  $("#txQ").hidden=!(txQo||q);$("#txFil").hidden=!(txFo||ft||fa);$("#tQ").setAttribute("aria-pressed",!$("#txQ").hidden);$("#tF").setAttribute("aria-pressed",!$("#txFil").hidden);
-  const list=all("tx").filter(t=>t.d.startsWith(month)&&(!ft||t.t===ft)&&(!fa||(t.t==="tf"?t.acc===fa||t.acc2===fa:!t.nc&&accOf(t)===fa))&&(!q||(t.note+" "+t.cat+" "+subName(t)).toLowerCase().includes(q))).sort((a,b)=>b.d.localeCompare(a.d)||b.ts-a.ts);
+  const BY=byOpts(),fb=BY.some(([v])=>v===$("#fBy").value)?$("#fBy").value:"";$("#fBy").innerHTML='<option value="">Dicatat siapa saja</option>'+BY.map(([v,n])=>`<option value="${esc(v)}">${v==="?"?"":"Dicatat "}${esc(n)}</option>`).join("");$("#fBy").value=fb;$("#fBy").hidden=!BY.length;
+  $("#txQ").hidden=!(txQo||q);$("#txFil").hidden=!(txFo||ft||fa||fb);$("#tQ").setAttribute("aria-pressed",!$("#txQ").hidden);$("#tF").setAttribute("aria-pressed",!$("#txFil").hidden);
+  const list=all("tx").filter(t=>t.d.startsWith(month)&&(!ft||t.t===ft)&&(!fa||(t.t==="tf"?t.acc===fa||t.acc2===fa:!t.nc&&accOf(t)===fa))&&(!fb||(pencatat(t)||"?")===fb)&&(!q||(t.note+" "+t.cat+" "+subName(t)).toLowerCase().includes(q))).sort((a,b)=>b.d.localeCompare(a.d)||b.ts-a.ts);
   let i=0,o=0,xi=0;list.forEach(t=>{if(t.x){if(t.dbId||t.adj)xi++;return}t.t==="in"?i+=t.amt:o+=t.amt});
   $("#txSum").innerHTML=`<div class="tsum"><div><span>Pemasukan</span><b class="num in">${nr(i)}</b></div><div><span>Pengeluaran</span><b class="num out">${nr(o)}</b></div><div><span>Selisih</span><b class="num">${nr(i-o)}</b></div></div>`;
   $("#txNote").textContent=list.length?list.length+" transaksi"+(xi?" · "+xi+" utang piutang/penyesuaian tidak dihitung":""):"";
   const day=daySums(list);
   rCal(list);const shown=txMode==="cal"?(selDay?list.filter(t=>t.d===selDay):[]):list;
   const h=txDays(shown,day);
-  $("#txList").innerHTML=h||(txMode==="cal"?`<p class="empty">${selDay?"Tidak ada transaksi pada "+fmtD(selDay)+". Tekan “+ Catat” untuk menambah di tanggal ini.":"Ketuk tanggal untuk melihat transaksinya."}</p>`:`<p class="empty">Belum ada transaksi. Tekan “+ Catat” untuk mulai.</p>`);
+  $("#txList").innerHTML=h||(txMode==="cal"?`<p class="empty">${selDay?"Tidak ada transaksi pada "+fmtD(selDay)+". Tekan “+ Catat” untuk menambah di tanggal ini.":"Ketuk tanggal untuk melihat transaksinya."}</p>`:`<p class="empty">${q||ft||fa||fb?"Tidak ada transaksi yang cocok dengan filter di bulan ini.":"Belum ada transaksi. Tekan “+ Catat” untuk mulai."}</p>`);
 }
 function rAset(){
   const as=all("as").sort((a,b)=>(b.d||"").localeCompare(a.d||""));
@@ -1031,7 +1042,7 @@ let selId=null;function markSel(){$$(".row.sel").forEach(r=>r.classList.remove("
 
 function txForm(t={},pre={}){
   const ed=!!t.id,ty=t.t||pre.t||"out",as=t.assetId?S.get(t.assetId):null;
-  open(`<h3>${ed?"Ubah transaksi":"Catat transaksi"}</h3>${ed&&t.by?`<p class="note" style="margin:-8px 0 10px">Terakhir dicatat oleh ${esc(t.by)}</p>`:""}
+  open(`<h3>${ed?"Ubah transaksi":"Catat transaksi"}</h3>${ed&&t.by?`<p class="note" style="margin:-8px 0 10px">${[pencatat(t)&&"Dicatat oleh "+esc(pencatat(t)),t.by!==pencatat(t)&&"Terakhir diubah oleh "+esc(t.by)].filter(Boolean).join(" · ")}</p>`:""}
   <div class="seg seg3x"><button type="button" data-ty="out" aria-pressed="${ty==="out"}">Pengeluaran</button><button type="button" data-ty="in" aria-pressed="${ty==="in"}">Pemasukan</button><button type="button" data-ty="tf" aria-pressed="${ty==="tf"}">Transfer</button></div>
   <div class="f"><label for="fA">Jumlah (Rp)</label>${money("fA",t.amt||pre.amt)}</div>
   <div class="f2">${accSel("fAcc1",t.acc||pre.acc)}<div class="f" id="toWrap"><label for="fAcc2">Ke akun</label><select id="fAcc2">${accOpts(t.acc2||accs().map(a=>a.id).find(x=>x!==(t.acc||pre.acc||defAcc())))}</select></div></div>
@@ -1705,7 +1716,7 @@ let tt;function toast(m,u){$("#toastMsg").textContent=m;$("#undo").hidden=!u;$("
 $("#undo").onclick=()=>{if(undoFn){undoFn();undoFn=null;render()}else if(lastDel){lastDel.forEach(o=>put(o.id,o));const t=lastDel.find(o=>o.k==="tx");if(t?.planId&&S.get(t.planId))put(t.planId,{...S.get(t.planId),done:true,txId:t.id,doneD:t.d});lastDel=null;render()}$("#toast").hidden=true};
 $("#fab").onclick=()=>{const v=location.hash.slice(1);v==="aset"?asForm():v==="rencana"?plForm():v==="rutin"?rtForm():v==="utang"?loForm():katOf()?txForm({},{t:katOf().t,cat:katOf().c}):txForm({},v==="transaksi"&&txMode==="cal"&&selDay?{d:selDay}:{})};
 $("#tQ").onclick=()=>{txQo=$("#txQ").hidden;if(!txQo)$("#q").value="";rTx();if(txQo)$("#q").focus()};
-$("#tF").onclick=()=>{txFo=$("#txFil").hidden;if(!txFo)$("#fType").value=$("#fAcc").value="";rTx()};
+$("#tF").onclick=()=>{txFo=$("#txFil").hidden;if(!txFo)$("#fType").value=$("#fAcc").value=$("#fBy").value="";rTx()};
 $("#tCal").onclick=()=>{txMode=txMode==="cal"?"list":"cal";try{localStorage.setItem("bukukas.txmode",txMode)}catch(e){}rTx()};
 $("#openCats").onclick=openSettings;$("#syncB").onclick=()=>toast($("#syncB").title,false);$("#addRt").onclick=()=>rtForm();$("#addLo").onclick=()=>loForm();
 $$("[data-lf]").forEach(b=>b.onclick=()=>{loFilter=b.dataset.lf;render()});
@@ -1731,7 +1742,7 @@ $("#openCats2").onclick=openSettings;
 document.addEventListener("click",e=>{const r=e.target.closest(".row");if(r&&!r.closest("#sheet")){selId=r.dataset.tx||r.dataset.as||r.dataset.pl||r.dataset.lo||r.dataset.rt||null;setTimeout(markSel)}if(!r)return;
   if(r.dataset.tx){let t=S.get(r.dataset.tx);if(t&&t.feeOf&&S.get(t.feeOf))t=S.get(t.feeOf);t&&t.dbId&&S.get(t.dbId)?loForm(S.get(t.dbId)):txForm(t)}else if(r.dataset.lo)loForm(S.get(r.dataset.lo));else if(r.dataset.rt)rtForm(S.get(r.dataset.rt));else if(r.dataset.as)asForm(S.get(r.dataset.as));else if(r.dataset.pl)plForm(S.get(r.dataset.pl))});
 $$(".mprev").forEach(b=>b.onclick=()=>{month=shiftM(month,-1);render()});$$(".mnext").forEach(b=>b.onclick=()=>{month=shiftM(month,1);render()});
-$("#q").oninput=rTx;$("#fType").onchange=rTx;$("#fAcc").onchange=rTx;
+$("#q").oninput=rTx;$("#fType").onchange=rTx;$("#fAcc").onchange=rTx;$("#fBy").onchange=rTx;
 $("#copyCsv").onclick=async()=>{const rows=[["Tanggal","Jenis","Kategori",...(subOn()?["Subkategori"]:[]),"Catatan","Akun","Ke akun","Jumlah"]].concat(all("tx").filter(t=>t.d.startsWith(month)).sort((a,b)=>a.d.localeCompare(b.d)).map(t=>[t.d,t.t==="tf"?"Transfer":t.t==="in"?"Pemasukan":"Pengeluaran",t.cat,...(subOn()?[t.sub||""]:[]),t.note,t.nc&&t.t!=="tf"?"":accName(accOf(t)),t.t==="tf"?accName(t.acc2):"",t.t==="in"||t.t==="tf"?t.amt:-t.amt]));
   const csv=rows.map(r=>r.map(c=>/[",\n;]/.test(String(c))?'"'+String(c).replace(/"/g,'""')+'"':c).join(",")).join("\n");
   try{await navigator.clipboard.writeText(csv);toast("CSV "+mLabel(month)+" disalin",false)}catch(e){toast("Tidak bisa menyalin di tampilan ini",false)}};
@@ -1886,7 +1897,7 @@ async function openBook(id){
   k.C=new Map(r.items.map(o=>[o.id,o]));k.T=r.T;k.penuh=r.penuh;k.rs=r.rs||"";
   S=new Map(k.C);col=k.c;render();skSelisih(k)}
 // hapus massal: catatan benar-benar dihapus (tanpa penanda), lalu book.rs diganti supaya perangkat lain membaca ulang bukunya
-function massal(dels,puts){const k=sk,by=myEmail(),_u=firebase.firestore.FieldValue.serverTimestamp(),ops=[...puts.map(([i,o])=>[i,{...o,id:i,by}]),...dels.map(i=>[i])],bt=[];
+function massal(dels,puts){const k=sk,by=myEmail(),_u=firebase.firestore.FieldValue.serverTimestamp(),ops=[...puts.map(([i,o])=>[i,{...o,...(o.k==="tx"&&(o.cb||o.by)?{cb:o.cb||o.by}:{}),id:i,by}]),...dels.map(i=>[i])],bt=[];
   for(let i=0;i<ops.length;i+=400){const part=ops.slice(i,i+400);bt.push({n:part.length,kirim(){const b=fs.batch();
     for(const[i,o]of part){if(o){S.set(i,o);b.set(k.c.doc(i),{...o,_u})}else{S.delete(i);b.delete(k.c.doc(i))}}return b.commit()}})}
   return{k,bt,async mulai(){k.bulk=true;clearTimeout(skTm);skTm=null;if(dels.length)await simpanan.hapus(k.key)},
@@ -1922,7 +1933,7 @@ window.bulkPut=(entries,onProg)=>bulkRun([],entries,onProg);
 window.bulkAll=async(dels,puts,onProg)=>{if(!fs||!book||!col||!sk||!sk.C)throw new Error("belum tersambung");
   const m=massal(dels,puts),N=dels.length+puts.length;let n=0,ok=false;await m.mulai();
   try{const jobs=m.bt.map(b=>b.kirim().then(()=>onProg&&onProg(n+=b.n,N)));jobs.push(m.tanda());await Promise.all(jobs);ok=true}finally{m.selesai(ok)}};
-window.bukuInfo=()=>({lain:Math.max(0,(book?.emails?.length||1)-1),nama:book?.name||"Buku kas"});
+window.bukuInfo=()=>({lain:Math.max(0,(book?.emails?.length||1)-1),nama:book?.name||"Buku kas",emails:book?.emails||[]});
 window.serverCek=()=>fs.doc("books/"+book.id).get({source:"server"});
 window.acctInfo=()=>!useFB?null:!fbUser?{t:"Masuk dengan Google",s:"Belum masuk. Data hanya tersimpan di perangkat ini.",go:signIn}:{t:"Pengguna buku ini",s:(fbUser.email||"Sudah masuk")+(book?.emails?.length>1?" · bersama "+(book.emails.length-1)+" orang":""),go:userForm};
 window.acctBox=()=>{if(!useFB)return;const a=document.createElement("div");a.className="box";a.style.marginTop="18px";

@@ -137,7 +137,9 @@ Saat mencatat **pengeluaran** atau **transfer**, centang **Ada biaya transfer**,
 2. Ketik email Google pasangan Anda, lalu tekan **Tambah**.
 3. Pasangan membuka alamat aplikasi yang sama dan tekan **Masuk dengan Google** dengan email tersebut. Buku bersama akan langsung terbuka.
 
-Semua pengguna punya hak yang sama: melihat, menambah, mengubah, dan menghapus data, serta menambah atau menghapus pengguna lain. Satu-satunya pengecualian, pemilik buku tidak bisa dihapus. Anggota bisa keluar sendiri lewat **Keluar dari buku ini**. Formulir transaksi juga menampilkan siapa yang terakhir mencatat.
+Semua pengguna punya hak yang sama: melihat, menambah, mengubah, dan menghapus data, serta menambah atau menghapus pengguna lain. Satu-satunya pengecualian, pemilik buku tidak bisa dihapus. Anggota bisa keluar sendiri lewat **Keluar dari buku ini**. Formulir transaksi menampilkan siapa yang mencatat dan siapa yang terakhir mengubahnya.
+
+Untuk melihat transaksi satu orang saja, buka tab **Transaksi**, ketuk ikon filter, lalu pilih di **Dicatat siapa saja**. Pilihan ini hanya muncul bila buku dipakai lebih dari satu orang. Pencatat pertama disimpan di field `cb` dan tidak berubah saat orang lain mengubah transaksinya; `by` adalah yang terakhir menyimpan. Catatan dari sebelum fitur ini ada belum punya `cb`, jadi yang dipakai adalah `by`.
 
 Kalau seseorang punya lebih dari satu buku (miliknya sendiri dan buku bersama), pilihan **Buku kas yang dibuka** akan muncul di bagian yang sama.
 
