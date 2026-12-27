@@ -131,6 +131,14 @@ Di formulir tiap transaksi rutin (pengeluaran, pemasukan, atau cicilan), centang
 
 Saat mencatat **pengeluaran** atau **transfer**, centang **Ada biaya transfer**, lalu isi biayanya atau ketuk tombol cepat **BI-FAST Rp 2.500** / **Online Rp 6.500**. Biaya dicatat sebagai pengeluaran tersendiri di kategori **Biaya admin & transfer**, diambil dari akun yang sama, dan tampil sebagai baris "↳ Biaya" di bawah transaksinya. Biaya ikut berubah atau terhapus bersama transaksi utama, dan ikut tersimpan di transaksi favorit.
 
+## Pecah transaksi
+
+Satu nota bisa dibagi ke beberapa kategori. Di formulir pengeluaran atau pemasukan, isi jumlah total nota, ketuk **Pecah ke beberapa kategori**, lalu pilih kategori dan jumlah tiap bagian. Satu baris boleh tanpa jumlah: isinya otomatis sisa dari total. Nota baru bisa disimpan kalau semua bagian pas dengan totalnya.
+
+- Di daftar, tiap bagian tampil sebagai baris sendiri dengan keterangan "Nota Rp …" (jumlah total notanya). Ketuk salah satunya untuk membuka seluruh nota. Menghapus nota menghapus semua bagiannya.
+- Nota yang dipecah tidak bisa sekaligus dijadikan aset atau favorit.
+- Bagian pertama adalah catatan utama (biaya transfer, rutin, dan rencana menempel di sana). Bagian lain adalah transaksi biasa dengan field `spOf` berisi id catatan utama, jadi saldo, anggaran, dan laporan menghitungnya tanpa aturan khusus.
+
 ## 5. Berbagi buku kas dengan pengguna lain (misalnya pasangan)
 
 1. Buka **Pengaturan → Pengguna buku ini**.
