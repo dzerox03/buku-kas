@@ -151,5 +151,11 @@ window.demoData = () => {
   for (const c in SUB) { subs[c] = Object.keys(SUB[c]); for (const s in SUB[c]) SUB[c][s].forEach(x => byNote[c + "|" + x] = s); }
   for (const o of Object.values(items)) if (o.k === "tx" || o.k === "rt" || o.k === "fv") { const s = byNote[o.cat + "|" + (o.k === "rt" ? o.name : o.note)]; if (s) o.sub = s; }
   add("subcat", { k: "sc", out: subs, in: {} });
+  /* pencatat (cb) dan pengubah terakhir (by), supaya filter "dicatat oleh" bisa dicoba; biaya dan pecahan mengikuti transaksi induknya */
+  const [SUAMI, ISTRI] = window.DEMO_ORANG, txs = Object.values(items).filter(o => o.k === "tx");
+  const share = { "Belanja Rumah": 80, "Makan & Minum": 50, "Pendidikan": 70, "Kesehatan": 60, "Transportasi": 25, "Hiburan": 50, "Sedekah & Sosial": 50, "Lainnya": 50 };
+  txs.forEach((o, i) => { if (o.feeOf || o.spOf) return; const h = i * 37 % 100, me = h >= (share[o.cat] || 0);
+    o.cb = me ? SUAMI : ISTRI; o.by = i % 19 === 0 ? (me ? ISTRI : SUAMI) : o.cb; });
+  txs.forEach(o => { const p = items[o.feeOf || o.spOf]; if (p) { o.cb = p.cb; o.by = p.by; } });
   return items;
 };

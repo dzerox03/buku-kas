@@ -78,7 +78,7 @@ Kalau sudah 30 hari belum mengunduh cadangan, pengingat muncul di bagian atas. *
 
 ## Mode demo
 
-**Pengaturan → Coba mode demo** menampilkan data karangan dari 1 Januari 2020 sampai 31 Desember 2026 (dibuat oleh `demo.js`). Selama mode demo, aplikasi tidak menyambung ke Firebase dan tidak menulis ke penyimpanan perangkat, jadi data asli tidak berubah. Perubahan yang dicoba di mode demo hilang saat halaman dimuat ulang. Keluar lewat tombol kuning **Mode demo · Keluar**, atau tutup aplikasinya.
+**Pengaturan → Coba mode demo** menampilkan data karangan dari 1 Januari 2020 sampai 31 Desember 2026 (dibuat oleh `demo.js`). Transaksinya dicatat oleh dua orang karangan (suami sebagai "saya", dan istri), jadi filter pencatat bisa dicoba. Selama mode demo, aplikasi tidak menyambung ke Firebase dan tidak menulis ke penyimpanan perangkat, jadi data asli tidak berubah. Perubahan yang dicoba di mode demo hilang saat halaman dimuat ulang. Keluar lewat tombol kuning **Mode demo · Keluar**, atau tutup aplikasinya.
 
 ## Akun dan transfer
 

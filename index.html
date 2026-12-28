@@ -24,6 +24,7 @@ window.TAMPIL={get(k,d){try{return localStorage.getItem("bukukas."+k)||d}catch(e
   cyan:["Cyan","#1cc3dc","#004c59"],mawar:["Pink","#ee78a8","#701a40"],abu:["Abu","#98a3b1","#262d35"]}};
 TAMPIL.pakai();
 /* mode demo: hanya untuk tab ini, berakhir saat aplikasi ditutup */
+window.DEMO_ORANG=["suami@example.com","istri@example.com"]; // pencatat karangan di mode demo; yang pertama dianggap "saya"
 window.DEMO=(()=>{try{return sessionStorage.getItem("bukukas.demo")==="1"}catch(e){return false}})();
 /* kunci PIN: tutup layar sejak awal, sebelum isi buku sempat tampil */
 try{if(!DEMO&&localStorage.getItem("bukukas.pin"))document.documentElement.dataset.kunci="pin"}catch(e){}
@@ -603,7 +604,7 @@ function lsLoad(){if(DEMO)return;try{const o=JSON.parse(localStorage.getItem(LS)
 let lsT=null;function lsSave(){if(DEMO)return;clearTimeout(lsT);lsT=setTimeout(()=>{try{localStorage.setItem(LS,JSON.stringify(Object.fromEntries(S)))}catch(e){toast("Penyimpanan perangkat penuh",false)}},150)}
 let chain=Promise.resolve();
 // by: siapa yang terakhir menyimpan; cb: siapa yang pertama mencatat transaksi (tidak berubah saat diedit orang lain; "?" = tidak diketahui)
-function put(id,o){const me=col&&window.__byEmail?window.__byEmail():"";
+function put(id,o){const me=(col||DEMO)&&window.__byEmail?window.__byEmail():"";
   if(me){if(o.k==="tx"){const old=S.get(id),cb=o.cb||old?.cb||o.by||old?.by||(old||o.id?"?":me);o={...o,cb}}o={...o,by:me}}
   S.set(id,{...o,id});if(col)tulis(id,{...o,id});else lsSave()}
 // di awan, catatan yang dihapus menjadi penanda _x supaya perangkat lain ikut tahu tanpa membaca ulang semuanya
@@ -2005,7 +2006,7 @@ async function startUser(u){
     else bookBanner()},
     e=>{if(e.code==="permission-denied"){setSync("Aturan Firestore belum diperbarui");rulesHint(true)}else toast("Gagal membaca daftar buku: "+(e.code||e.message),false)});
 }
-window.__byEmail=()=>fbUser?myEmail():"";
+window.__byEmail=()=>fbUser?myEmail():DEMO?DEMO_ORANG[0]:"";
 // tulis banyak dokumen sekaligus (pemulihan cadangan besar) dengan batch Firestore
 // hapus banyak dokumen sekaligus dengan batch Firestore
 const bulkRun=async(dels,puts,onProg)=>{if(!fs||!book||!col||!sk||!sk.C)throw new Error("belum tersambung");if(!dels.length&&!puts.length)return;
