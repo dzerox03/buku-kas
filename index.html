@@ -379,6 +379,9 @@ nav.tabs .in{scrollbar-width:none}nav.tabs .in::-webkit-scrollbar{display:none}
 .fab{position:fixed;right:max(4vw,16px);bottom:max(20px,env(safe-area-inset-bottom));height:56px;padding:0 22px;border:0;border-radius:28px;background:var(--ink);color:var(--bg);font-weight:600;font-size:16px;box-shadow:0 8px 24px rgba(0,0,0,.25);cursor:pointer;z-index:8}
 .ov{position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:flex-end;justify-content:center;z-index:20}
 .ov[hidden]{display:none}
+/* selama formulir terbuka, hanya formulir yang bergulir (di layar lebar formulir jadi panel samping, halaman tetap bisa digulir) */
+.ov,.sheet{overscroll-behavior:contain}
+@media(max-width:1099.98px){body.pop{overflow:hidden}}
 .sheet{background:var(--bg);width:min(560px,100%);max-height:calc(92vh/var(--z,1));overflow:auto;border-radius:18px 18px 0 0;padding:18px 18px 24px;animation:up .2s ease-out}
 @media(min-width:640px){.ov{align-items:center}.sheet{border-radius:18px}}
 @keyframes up{from{transform:translateY(30px);opacity:.4}}
@@ -1026,9 +1029,9 @@ const money=(id,v)=>`<input id="${id}" inputmode="numeric" required value="${v?n
 let pageNext=false,pageNoFocus=false;
 function open(html){const pg=pageNext;pageNext=false;$("#toast").hidden=true;$("#sheet").onclick=null;$("#sheet").onsubmit=null;delete $("#sheet").dataset.fav;
   $("#sheet").innerHTML=(pg?'<button type="button" class="x back" data-x aria-label="Kembali">‹ Kembali</button>':'<button type="button" class="x" data-x aria-label="Tutup">×</button>')+html;
-  $("#ov").hidden=false;document.body.classList.toggle("pg",pg);document.body.classList.toggle("pop",!pg);if(pg)pgSync(pgSet||{lv:1,par:setForm});pgSet=null;if(pg){$("#ov").scrollTop=0;$("#sheet").scrollTop=0;pageNoFocus=true}$$("#sheet [data-money]").forEach(i=>i.addEventListener("input",()=>{const n=num(i.value);i.value=n?nf.format(n):""}));/* fokus otomatis hanya untuk mouse/keyboard; di layar sentuh keyboard tidak langsung muncul */
+  $("#ov").hidden=false;document.body.classList.toggle("pg",pg);document.body.classList.toggle("pop",!pg);if(pg)pgSync(pgSet||{lv:1,par:setForm});else popMasuk();pgSet=null;if(pg){$("#ov").scrollTop=0;$("#sheet").scrollTop=0;pageNoFocus=true}$$("#sheet [data-money]").forEach(i=>i.addEventListener("input",()=>{const n=num(i.value);i.value=n?nf.format(n):""}));/* fokus otomatis hanya untuk mouse/keyboard; di layar sentuh keyboard tidak langsung muncul */
   if(pageNoFocus){pageNoFocus=false}else if(matchMedia("(pointer:fine)").matches&&!matchMedia("(any-pointer:coarse)").matches)setTimeout(()=>$("#sheet input:not([type=checkbox]):not([readonly])")?.focus({preventScroll:true}),50);else if(document.activeElement&&document.activeElement!==document.body)document.activeElement.blur()}
-function closeRaw(){$("#ov").hidden=true;$("#sheet").innerHTML="";document.body.classList.remove("pop","pg");pgOn=false;pgH=0;pgPar=null;selId=null;markSel()}
+function closeRaw(){$("#ov").hidden=true;$("#sheet").innerHTML="";document.body.classList.remove("pop","pg");pgOn=false;pgH=0;pgPar=null;selId=null;markSel();setTimeout(popBersih)}
 function back(){if(sibuk)return;if(pgOn&&pgPar&&pgLv>pgBase)pgPar();else close()}
 // dest: tab yang dibuka setelah Pengaturan ditutup (bawaan: tab sebelumnya)
 function close(dest){if(sibuk)return;
@@ -1049,6 +1052,17 @@ window.addEventListener("popstate",()=>{if(!pgOn||location.hash!=="#pengaturan")
   if(sibuk){for(let i=d+1;i<=pgH;i++)history.pushState({pg:i},"");return}
   if(d>pgH){history.go(pgH-d);return}
   popping=true;pgH=d;try{for(let i=0;i<9&&pgPar&&pgLv-pgBase>d;i++)pgPar()}finally{popping=false}});
+/* Formulir di atas tab (mis. + Catat) juga punya satu entri riwayat ({pop:1}), jadi tombol kembali HP menutup formulir.
+   popBersih membuang entri itu bila formulir ditutup lewat ×, Batal, atau Simpan; popMundur = pembuangan sedang berjalan. */
+let popHash="",popMundur=false;
+const popBuka=()=>document.body.classList.contains("pop");
+function popMasuk(){if(location.hash==="#pengaturan")return;popHash=location.hash;if(!popMundur&&!history.state?.pop)history.pushState({pop:1},"")}
+function popBersih(){if(popMundur||popBuka()||!history.state?.pop)return;if(leaveTo){setTimeout(popBersih,30);return}popMundur=true;history.back()}
+window.addEventListener("popstate",()=>{const di=!!history.state?.pop;
+  if(popMundur){popMundur=false;if(popBuka()){popMasuk();return}}
+  if(!popBuka()){if(di)setTimeout(popBersih);return}
+  if(di||location.hash!==popHash)return;
+  if(sibuk)popMasuk();else close()});
 function toSet(){if(location.hash==="#pengaturan")setForm();else{closeRaw();openSettings()}}
 let settingsSub=null;
 function openSettings(sub){if(typeof sub!=="function")sub=null;if(location.hash==="#pengaturan"){try{(sub||setForm)()}catch(e){pageNext=false;console.error(e);toast("Pengaturan gagal dibuka: "+(e.message||e),false)}}else{settingsSub=sub;backTarget=location.hash.slice(1)||"ringkasan";location.hash="pengaturan"}}
@@ -1834,6 +1848,8 @@ const VIEWS=["ringkasan","transaksi","rutin","utang","aset","rencana","laporan",
 function route(){if(leaveTo){const h=leaveTo;leaveTo=null;if(location.hash!=="#"+h){location.hash=h;return}}if(location.hash==="#pengaturan"){if(!document.body.classList.contains("pg")){const f=settingsSub;settingsSub=null;try{f?(pageNext=true,f()):setForm()}catch(e){pageNext=false;console.error(e);toast("Pengaturan gagal dibuka: "+(e.message||e),false)}}return}if(document.body.classList.contains("pg"))closeRaw();const v0=location.hash.slice(1).split("/")[0],v=v0==="kategori"&&!katOf()||!VIEWS.includes(v0)?"ringkasan":v0,was=$("#v-kategori").hidden?"":"kategori";VIEWS.forEach(x=>$("#v-"+x).hidden=x!==v);$$("nav.tabs a").forEach(a=>a.dataset.v===(v==="kategori"?"ringkasan":v)?a.setAttribute("aria-current","page"):a.removeAttribute("aria-current"));$("#fab").textContent=v==="aset"?"+ Aset":v==="rencana"?"+ Rencana":v==="rutin"?"+ Rutin":v==="utang"?"+ Pinjaman":"+ Catat";
   if(v==="kategori"){rKat();$("#v-kategori").scrollIntoView()}else if(was&&v==="ringkasan"&&katFrom!==null)scrollTo(0,katFrom);if(v!=="kategori")katFrom=null}
 window.addEventListener("hashchange",route);
+window.addEventListener("hashchange",()=>{if(popBuka())popMasuk()}); // pindah tab saat formulir masih terbuka (layar lebar)
+if(history.state?.pop)history.replaceState(null,""); // halaman dimuat ulang saat formulir terbuka
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)setTimeout(rtAuto,300)});addEventListener("online",()=>setTimeout(rtAuto,3000));
 
 /* ---------- mulai ---------- */

@@ -129,6 +129,8 @@ Di formulir tiap transaksi rutin (pengeluaran, pemasukan, atau cicilan), centang
 
 ## Catat dengan kalimat
 
+Selama formulir terbuka, hanya formulir yang bergulir. Tombol **kembali** HP menutup formulir tanpa menyimpan, dan tab di belakangnya tetap (lihat `popMasuk`/`popBersih` di `index.html`).
+
 Di formulir **+ Catat**, isi kolom **Tulis dengan kalimat**, misalnya `kopi 15rb tunai`. Formulir di bawahnya terisi sendiri dan ringkasannya tampil di bawah kolom itu. Tekan **Enter** (atau **Selesai** di papan ketik) untuk menyimpan. Setelah tersimpan, tombol **Urungkan** muncul sebentar.
 
 - **Jumlah:** `15rb`, `15.000`, `1,5jt`, `1jt500rb`, `lima belas ribu`, `2 x 15rb`. Angka ukuran seperti `10 kg` tidak dianggap jumlah.
