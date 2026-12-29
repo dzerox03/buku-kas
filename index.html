@@ -411,6 +411,14 @@ body.pg .sheet{overscroll-behavior:auto} /* di Pengaturan yang bergulir adalah .
 #ktSubs{margin:0 0 10px}#ktSubs button{display:grid;grid-template-columns:minmax(0,1fr) 36px auto;gap:0 10px;align-items:center;width:100%;min-height:34px;padding:0 6px;border:0;border-radius:6px;background:none;text-align:left;font-size:13px;cursor:pointer}#ktSubs button span:first-child{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#ktSubs small{color:var(--mut);font-size:12px;text-align:right}#ktSubs button[aria-pressed=true]{background:var(--mist);font-weight:600}
 .spr{display:grid;grid-template-columns:minmax(0,1fr) 7.6em 36px;gap:6px;padding:8px 0;border-bottom:1px solid var(--line)}.spr select,.spr input{min-height:40px;border:1px solid var(--line);border-radius:10px;padding:6px 10px;background:var(--card);font-size:14px;width:100%}.spr .num{text-align:right}.spr .ib{width:36px;height:40px}.spr .f{grid-column:1/3;margin:0}.spr .f label{display:none}
 @supports (-webkit-touch-callout:none){.spr select,.spr input{font-size:16px}}
+.fth{display:flex;justify-content:space-between;align-items:center;gap:8px}.fth .lnk{min-height:32px;margin:-6px 0}
+.ftf{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}.ftf .btn{display:flex;align-items:center;justify-content:center;cursor:pointer}.ftf input{position:absolute;opacity:0;width:1px;height:1px}.ftf input:focus-visible+span{outline:2px solid var(--g);outline-offset:4px}
+.fti{border-top:1px solid var(--line);padding:8px 0}.fti summary{cursor:pointer;font-size:13px;font-weight:600;min-height:32px;display:flex;align-items:center;gap:8px}.fti summary::before{content:"▸";color:var(--mut)}.fti details[open] summary::before{content:"▾"}.fti img{width:100%;border-radius:10px;display:block;margin:4px 0 8px}.fti .err{color:var(--red);font-size:13px;margin:4px 0}
+.ftd{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:8px}.ftd .num{font-size:12.5px;color:var(--mut)}
+.ftr{display:grid;grid-template-columns:22px minmax(0,1fr) 7em;gap:4px 8px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line)}.ftr>input[type=checkbox]{width:19px;height:19px;accent-color:var(--g)}
+.ftr .b{grid-column:2/4;display:grid;grid-template-columns:8.4em minmax(0,1fr);gap:8px}.ftr p{grid-column:2/4;margin:0;font-size:12px;color:var(--red)}.ftr.off>input:not([type=checkbox]),.ftr.off .b{opacity:.5}
+.ftd input,.ftr input:not([type=checkbox]),.ftr select{min-height:36px;border:1px solid var(--line);border-radius:8px;padding:4px 8px;background:var(--card);font-size:13.5px;width:100%}.ftd input{width:auto;font-weight:600}.ftr .num{text-align:right}.ftr .bad,.ftd .bad{border-color:var(--red)}
+@supports (-webkit-touch-callout:none){.ftd input,.ftr input:not([type=checkbox]),.ftr select{font-size:16px}}
 .lnk{border:0;background:none;color:var(--gd);font-size:13px;font-weight:600;min-height:36px;padding:0 4px;cursor:pointer}#spBtn{margin:-6px 0 6px}
 .f2 .sbn{grid-column:1/-1}.f.sbw select{padding-inline:8px 2px}.sbl span{display:inline-block}
 .bar .sbl{grid-column:1/-1;color:var(--mut);font-size:11.5px;margin:-3px 0 2px}
@@ -1075,7 +1083,7 @@ let selId=null;function markSel(){$$(".row.sel").forEach(r=>r.classList.remove("
 function txForm(t={},pre={}){
   const ed=!!t.id,ty=t.t||pre.t||"out",as=t.assetId?S.get(t.assetId):null,parts=spParts(t.id),kal=!ed&&!pre.rtId&&!pre.planId&&!!window.Kalimat;
   open(`<h3>${ed?"Ubah transaksi":"Catat transaksi"}</h3>${ed&&t.by?`<p class="note" style="margin:-8px 0 10px">${[pencatat(t)&&"Dicatat oleh "+esc(pencatat(t)),t.by!==pencatat(t)&&"Terakhir diubah oleh "+esc(t.by)].filter(Boolean).join(" · ")}</p>`:""}
-  ${kal?`<div class="f kal"><label for="fK">Tulis dengan kalimat</label><input id="fK" placeholder="mis. kopi 15rb tunai" enterkeyhint="done" autocapitalize="off" maxlength="200" aria-describedby="fKH"><p class="note" id="fKH" aria-live="polite" hidden></p></div>`:""}
+  ${kal?`<div class="f kal"><div class="fth"><label for="fK">Tulis dengan kalimat</label><button type="button" class="lnk" id="ftGo">Dari foto</button></div><input id="fK" placeholder="mis. kopi 15rb tunai" enterkeyhint="done" autocapitalize="off" maxlength="200" aria-describedby="fKH"><p class="note" id="fKH" aria-live="polite" hidden></p></div>`:""}
   <div class="seg seg3x"><button type="button" data-ty="out" aria-pressed="${ty==="out"}">Pengeluaran</button><button type="button" data-ty="in" aria-pressed="${ty==="in"}">Pemasukan</button><button type="button" data-ty="tf" aria-pressed="${ty==="tf"}">Transfer</button></div>
   <div class="f"><label for="fA">Jumlah (Rp)</label>${money("fA",t.amt?spTot(t):pre.amt)}</div>
   <div class="f2">${accSel("fAcc1",t.acc||pre.acc)}<div class="f" id="toWrap"><label for="fAcc2">Ke akun</label><select id="fAcc2">${accOpts(t.acc2||accs().map(a=>a.id).find(x=>x!==(t.acc||pre.acc||defAcc())))}</select></div></div>
@@ -1146,6 +1154,7 @@ function txForm(t={},pre={}){
   $("#fC").addEventListener("change",budHint);$("#fA").addEventListener("input",budHint);$("#fD").addEventListener("change",budHint);
   $$("[data-ty]").forEach(b=>b.onclick=()=>setTy(b.dataset.ty));
   noteAC(()=>cur,t.id,(o)=>{if(o.t!==cur)setTy(o.t);if(o.acc&&[...$("#fAcc1").options].some(x=>x.value===o.acc))$("#fAcc1").value=o.acc;if(o.t==="tf"&&o.acc2)$("#fAcc2").value=o.acc2;if([...$("#fC").options].some(x=>x.value===o.cat))$("#fC").value=o.cat;sb.set(o.t,o.cat,o.sub);if(!num($("#fA").value))$("#fA").value=nf.format(spTot(o));spHint()});$("#fIsA").onchange=()=>{tog();if($("#fIsA").checked){if(!$("#fAN").value)$("#fAN").value=$("#fN").value;$("#fC").value="Pembelian Aset";sb.draw()}};setTy(ty);if(parts.length){[t,...parts].forEach(x=>spAdd(x.cat,x.sub,x.amt));setTy(ty)}
+  if(kal){const d0=$("#fD").value;$("#ftGo").onclick=e=>{e.stopPropagation();fotoForm(d0)}}
   if(kal)kalimatField({getTy:()=>cur,setTy,sb,tog,pre,spOn});
   if(ed)$("#fDel").onclick=()=>{const gone=[t];if(t.assetId&&S.get(t.assetId))gone.push(S.get(t.assetId));if(t.feeId&&S.get(t.feeId))gone.push(S.get(t.feeId));gone.push(...spParts(t.id));gone.forEach(o=>del(o.id));if(t.planId&&S.get(t.planId))put(t.planId,{...S.get(t.planId),done:false,txId:null,doneD:null});close();render();undoFn=null;lastDel=gone;toast("Transaksi dihapus",true)};
   $("#sheet").onsubmit=e=>{e.preventDefault();let amt=num($("#fA").value),P=null;
@@ -1200,6 +1209,74 @@ function kalimatField({getTy,setTy,sb,tog,pre,spOn}){
     if(!cek.length)return $("#sheet").requestSubmit();
     const f=cek[0].f,q={amt:"#fA",cat:"#fC",acc:"#fAcc1",d:"#fD"}[f];if(q)$(q).focus();else K.blur()});
 }
+/* --- catat dari foto ---
+   Foto halaman buku catatan dikecilkan di perangkat, dibaca lewat api/baca-foto (Vercel → Gemini), lalu diperiksa pengguna sebelum disimpan.
+   Tidak ada yang tercatat otomatis. FT menyimpan hasil yang belum disimpan, jadi tidak hilang bila formulir tertutup. */
+const FT={foto:[],buku:null,acc:null,d:null,jalan:false},FT_MAKS=10;
+const FT_GALAT={belum:"Fitur foto belum diaktifkan di Vercel.",masuk:"Masuk dengan Google dulu, lalu coba lagi.",izin:"Buku ini belum diizinkan memakai fitur foto.",besar:"Fotonya terlalu besar.",rusak:"Foto ini tidak bisa dibaca. Coba foto lain.",jatah:"Jatah membaca foto sedang habis. Coba lagi nanti.",sibuk:"Layanan pembaca foto sedang sibuk. Coba lagi sebentar.",kunci:"Kunci Gemini di Vercel tidak diterima. Periksa GEMINI_API_KEY.",layanan:"Foto gagal dibaca. Coba lagi, atau foto ulang lebih dekat dan terang.",luring:"Tidak ada sambungan internet."};
+async function ftKecil(file){const u=URL.createObjectURL(file);try{const im=new Image();im.src=u;await im.decode();
+    const k=Math.min(1,2200/Math.max(im.naturalWidth,im.naturalHeight)),c=document.createElement("canvas");c.width=Math.round(im.naturalWidth*k);c.height=Math.round(im.naturalHeight*k);
+    const x=c.getContext("2d");x.fillStyle="#fff";x.fillRect(0,0,c.width,c.height);x.drawImage(im,0,0,c.width,c.height);
+    let q=.85,s;do{s=c.toDataURL("image/jpeg",q);q-=.15}while(s.length>3.6e6&&q>.3);return s}finally{URL.revokeObjectURL(u)}}
+async function ftKirim(src){
+  if(DEMO){await new Promise(r=>setTimeout(r,700));const k=shiftD(today(),-1);return{entri:[{tgl:k,catatan:"Ayam",jumlah:38000,jenis:"keluar",kategori:"",ragu:""},{tgl:k,catatan:"Wortel dan kubis",jumlah:15000,jenis:"keluar",kategori:"",ragu:""},{tgl:k,catatan:"Udang",jumlah:35000,jenis:"keluar",kategori:"",ragu:"Tertulis 35, dibaca 35.000"},{tgl:today(),catatan:"Bensin",jumlah:60000,jenis:"keluar",kategori:"",ragu:""},{tgl:today(),catatan:"Tarik tunai",jumlah:500000,jenis:"pindah",kategori:"",ragu:""}],dilewati:["Daftar belanja minggu depan"]}}
+  if(!fbUser||!book)throw"masuk";if(!navigator.onLine)throw"luring";
+  let r;try{r=await fetch((/\.vercel\.app$|^localhost$/.test(location.hostname)?"":"https://buku-kas-er.vercel.app")+"/api/baca-foto",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+await fbUser.getIdToken()},body:JSON.stringify({buku:book.id,hariIni:today(),keluar:catOut(),masuk:catIn(),foto:src.split(",")[1]})})}catch(e){throw"luring"}
+  const h=await r.json().catch(()=>null);if(!r.ok||!h)throw h?.galat||(r.status===413?"besar":r.status===404?"belum":"sibuk");return h}
+function ftBaris(h,d0){const ctx={out:catOut(),in:catIn(),subs:subOf,riwayat:Kalimat.indeks(all("tx"))},L=[];
+  for(const e of Array.isArray(h.entri)?h.entri:[]){const note=String(e?.catatan||"").trim().slice(0,200),amt=Math.max(0,Math.round(+e?.jumlah||0));if(!note&&!amt)continue;
+    const t=e.jenis==="masuk"?"in":"out",ds=String(e.tgl||""),x=new Date(ds+"T00:00:00"),ok=/^\d{4}-\d\d-\d\d$/.test(ds)&&!isNaN(x)&&x.getDate()===+ds.slice(8),cats=t==="in"?ctx.in:ctx.out,g=note?Kalimat.tebak(note,t,ctx):null;
+    // urutan: catatan lama yang sama persis, pilihan pembaca foto, tebakan dari kata, lalu Lainnya
+    const cat=g?.persis?g.cat:cats.includes(e.kategori)?e.kategori:g?.cat||(cats.includes("Lainnya")?"Lainnya":cats[0]),w=[];
+    if(e.jenis==="pindah")w.push("Sepertinya tarik tunai atau pindah rekening. Catat sebagai Transfer.");if(e.jenis==="utang")w.push("Sepertinya pinjaman. Catat di tab Utang Piutang.");
+    if(!ok)w.push("Tanggalnya tidak terbaca, periksa dulu.");else if(ds>today())w.push("Tanggalnya belum lewat, periksa dulu.");if(e.ragu)w.push(String(e.ragu).slice(0,200));
+    L.push({t,amt,note:note?note[0].toUpperCase()+note.slice(1):"",d:ok?ds:d0,cat,sub:cat===g?.cat?g.sub||null:null,on:e.jenis!=="pindah"&&e.jenis!=="utang"&&amt>0&&ok&&ds<=today(),w})}
+  return L}
+// catatan dengan tanggal, jenis, dan jumlah yang sama: di buku (tiap catatan dihitung sekali) atau di foto lain
+function ftKembar(rows){const n=new Map(),k=o=>o.d+"|"+o.t+"|"+o.amt;all("tx").forEach(t=>{if(t.t!=="tf")n.set(k(t),(n.get(k(t))||0)+1)});
+  rows.forEach(r=>{const c=n.get(k(r))||0;if(c){n.set(k(r),c-1);r.on=false;r.w.unshift("Mungkin sudah tercatat: tanggal dan jumlahnya sama.")}else if(FT.foto.some(f=>f.rows&&f.rows!==rows&&f.rows.some(x=>k(x)===k(r)&&x.note.toLowerCase()===r.note.toLowerCase()))){r.on=false;r.w.unshift("Ada juga di foto lain.")}})}
+async function ftJalan(){if(FT.jalan)return;FT.jalan=true;const id=FT.buku;try{let f;while(id===FT.buku&&(f=FT.foto.find(x=>x.st==="antre"))){f.st="baca";ftGambar();
+    try{f.src??=await ftKecil(f.file).catch(()=>{throw"rusak"});f.file=null;const h=await ftKirim(f.src);if(id!==FT.buku)break;const rows=ftBaris(h,FT.d);ftKembar(rows);f.rows=rows;f.lewat=(h.dilewati||[]).map(String);f.st="ok"}
+    catch(e){f.st="gagal";f.err=FT_GALAT[e]||FT_GALAT.layanan;if(typeof e!=="string")console.error(e)}ftGambar()}}finally{FT.jalan=false}if(FT.foto.some(x=>x.st==="antre"))ftJalan()}
+const ftSemua=()=>FT.foto.flatMap(f=>f.rows||[]);
+function ftHitung(){const b=$("#ftOk");if(!b)return;const L=ftSemua().filter(r=>r.on),sib=FT.foto.some(f=>f.st==="antre"||f.st==="baca"),o=L.reduce((s,r)=>s+(r.t==="out"?r.amt:0),0),i=L.reduce((s,r)=>s+(r.t==="in"?r.amt:0),0);
+  b.disabled=!L.length||sib;b.textContent=sib?"Membaca…":L.length?`Simpan ${L.length} transaksi`:"Simpan";$("#ftSum").textContent=L.length?[o&&"Pengeluaran "+rp(o),i&&"Pemasukan "+rp(i)].filter(Boolean).join(" · "):"";$("#ftAcc").hidden=!ftSemua().length;$("#ftBaru").hidden=!FT.foto.length||sib}
+function ftGambar(){const el=$("#ftL");if(!el)return;const buka=new Set([...el.querySelectorAll("details[open]")].map(x=>x.dataset.f));
+  el.innerHTML=FT.foto.map((f,i)=>{const nm=FT.foto.length>1?"Foto "+(i+1):"Foto",gb=f.src?`<details data-f="${i}"${buka.has(String(i))?" open":""}><summary>${nm}${f.st==="ok"?` · ${f.rows.length} catatan`:""}</summary><img src="${f.src}" alt="${nm}"></details>`:`<b style="font-size:13px">${nm}</b>`;
+    let h="";if(f.st==="antre")h='<p class="note">Menunggu giliran</p>';else if(f.st==="baca")h='<p class="note" role="status">Membaca foto…</p>';
+    else if(f.st==="gagal")h=`<p class="err" role="alert">${esc(f.err)}</p><button type="button" class="lnk" data-fu="${i}">Coba lagi</button>`;
+    else{const hari=[...new Set(f.rows.map(r=>r.d))].sort();h=(hari.length?"":'<p class="note">Tidak ada catatan uang yang terbaca di foto ini.</p>')+hari.map(d=>{const R=f.rows.map((r,j)=>[r,j]).filter(([r])=>r.d===d);
+        return`<div class="ftd"><input type="date" value="${d}" data-fd="${i}|${d}" aria-label="Tanggal"><span class="num">${R.length} catatan</span></div>`+R.map(([r,j])=>`<div class="ftr${r.on?"":" off"}" data-fr="${i}|${j}"><input type="checkbox" data-k="on" aria-label="Ikut disimpan"${r.on?" checked":""}><input data-k="note" maxlength="200" aria-label="Catatan" value="${esc(r.note)}"><input data-k="amt" class="num${r.amt?"":" bad"}" inputmode="numeric" aria-label="Jumlah" placeholder="0" value="${r.amt?nf.format(r.amt):""}"><div class="b"><select data-k="t" aria-label="Jenis"><option value="out"${r.t==="out"?" selected":""}>Pengeluaran</option><option value="in"${r.t==="in"?" selected":""}>Pemasukan</option></select><select data-k="cat" aria-label="Kategori">${opts(r.t==="in"?catIn():catOut(),r.cat)}</select></div>${r.w.length?`<p>${esc(r.w.join(" "))}</p>`:""}</div>`).join("")}).join("")
+      +(f.lewat.length?`<p class="note">Tidak dimasukkan: ${esc(f.lewat.join("; "))}</p>`:"")}
+    return`<div class="fti">${gb}${h}</div>`}).join("");ftHitung()}
+function fotoForm(d){
+  if(!DEMO&&(!fbUser||!book)){toast("Masuk dengan Google dulu untuk mencatat dari foto",false);return}
+  const bk=DEMO?"demo":book.id;if(FT.buku!==bk){FT.foto=[];FT.buku=bk;FT.acc=null}FT.d=d||today();
+  open(`<h3>Catat dari foto</h3>
+  <p class="note" style="margin-top:-4px">${DEMO?"Mode demo: foto tidak dikirim, dan hasilnya hanya contoh.":"Foto halaman buku catatan. Fotonya dikirim ke Google Gemini untuk dibaca. Tidak ada yang tercatat sebelum Anda menekan Simpan."}</p>
+  <div class="ftf"><label class="btn"><input type="file" id="ftK" accept="image/*" capture="environment"><span>Ambil foto</span></label><label class="btn"><input type="file" id="ftP" accept="image/*" multiple><span>Pilih dari galeri</span></label></div>
+  <div id="ftAcc" hidden>${accSel("ftA",FT.acc,"Akun untuk semua transaksi")}</div>
+  <div id="ftL"></div><p class="note num" id="ftSum" aria-live="polite"></p>
+  <button type="button" class="lnk" id="ftBaru" style="color:var(--red)" hidden>Buang hasil ini</button>
+  <div class="acts"><button type="button" class="btn" data-x>Tutup</button><button class="btn p" id="ftOk" disabled>Simpan</button></div>`);
+  const tambah=e=>{const F=[...e.target.files];e.target.value="";const muat=Math.max(0,FT_MAKS-FT.foto.length);if(F.length>muat)toast("Paling banyak "+FT_MAKS+" foto sekali catat",false);F.slice(0,muat).forEach(file=>FT.foto.push({file,st:"antre"}));ftGambar();ftJalan()};
+  $("#ftK").onchange=tambah;$("#ftP").onchange=tambah;$("#ftA").onchange=e=>FT.acc=e.target.value;
+  $("#ftBaru").onclick=e=>{e.stopPropagation();const lama=FT.foto;FT.foto=[];ftGambar();lastDel=null;undoFn=()=>{FT.foto=lama;ftGambar()};toast("Hasil foto dibuang",true)};
+  const L=$("#ftL"),baris=e=>{const el=e.target.closest("[data-fr]"),k=e.target.dataset.k;if(!el||!k)return null;const[i,j]=el.dataset.fr.split("|");return{el,k,r:FT.foto[i].rows[j]}};
+  L.addEventListener("input",e=>{const b=baris(e);if(!b)return;if(b.k==="note")b.r.note=e.target.value;if(b.k==="amt"){const n=num(e.target.value);b.r.amt=n;e.target.value=n?nf.format(n):"";e.target.classList.toggle("bad",!n);ftHitung()}});
+  L.addEventListener("change",e=>{const fd=e.target.dataset.fd;if(fd){const[i,d]=fd.split("|"),v=e.target.value;if(!v){e.target.value=d;return}FT.foto[i].rows.forEach(r=>{if(r.d===d)r.d=v});ftGambar();return}
+    const b=baris(e);if(!b)return;if(b.k==="on"){b.r.on=e.target.checked;b.el.classList.toggle("off",!b.r.on);ftHitung()}
+    if(b.k==="cat"){b.r.cat=e.target.value;b.r.sub=null}
+    if(b.k==="t"){b.r.t=e.target.value;const C=b.r.t==="in"?catIn():catOut();b.r.cat=C.includes("Lainnya")?"Lainnya":C[0];b.r.sub=null;b.el.querySelector("[data-k=cat]").innerHTML=opts(C,b.r.cat);ftHitung()}});
+  L.addEventListener("click",e=>{const b=e.target.closest("[data-fu]");if(!b)return;e.stopPropagation();FT.foto[b.dataset.fu].st="antre";ftGambar();ftJalan()});
+  $("#sheet").onsubmit=e=>{e.preventDefault();if($("#ftOk").disabled)return;const R=ftSemua().filter(r=>r.on),nol=R.find(r=>!r.amt);
+    if(nol){const i=FT.foto.findIndex(f=>f.rows?.includes(nol));L.querySelector(`[data-fr="${i}|${FT.foto[i].rows.indexOf(nol)}"] [data-k=amt]`)?.focus();toast("Isi jumlahnya dulu, atau hilangkan centangnya",false);return}
+    const acc=$("#ftA").value,t0=Date.now(),ids=[];rememberAcc(acc);
+    // ts menurun: catatan yang ditulis lebih dulu tampil lebih atas
+    R.forEach((r,i)=>{const id=nid("t")+i;ids.push(id);put(id,{k:"tx",t:r.t,amt:r.amt,d:r.d,cat:r.cat,sub:r.sub||null,note:r.note.trim(),ts:t0-i,acc,assetId:null,planId:null,rtId:null,feeId:null})});
+    const lama=FT.foto;FT.foto=[];FT.acc=null;month=R.map(r=>r.d).sort().pop().slice(0,7);close();render();
+    lastDel=null;undoFn=()=>{ids.forEach(id=>S.has(id)&&del(id));FT.foto=lama};toast(R.length+" transaksi dari foto dicatat",true)};
+  ftGambar()}
 function asForm(a={}){
   const ed=!!a.id;
   open(`<h3>${ed?"Detail aset":"Tambah aset"}</h3>

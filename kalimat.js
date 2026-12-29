@@ -211,5 +211,7 @@
     if (R.d && R.d > ctx.today) cek.push({ f: "d", m: "Tanggalnya belum lewat" });
     delete R.tanda; R.note = note ? note[0].toUpperCase() + note.slice(1) : ""; return R;
   }
-  root.Kalimat = { baca, indeks };
+  // kategori untuk catatan yang jenisnya sudah diketahui (dipakai Catat dari foto); persis = sama dengan catatan lama
+  const tebak = (note, t, ctx) => kategori(note, t, ctx);
+  root.Kalimat = { baca, indeks, tebak };
 })(typeof window === "undefined" ? globalThis : window);

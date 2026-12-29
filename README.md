@@ -142,6 +142,23 @@ Di formulir **+ Catat**, isi kolom **Tulis dengan kalimat**, misalnya `kopi 15rb
 
 Kalau ada yang belum terbaca, pesannya tampil merah dan Enter pindah ke isian itu, tidak langsung menyimpan. Isian yang sudah diubah sendiri tidak ditimpa kalimat. Kalimat hanya dibaca di perangkat, tidak dikirim ke layanan lain.
 
+## Catat dari foto
+
+Di formulir **+ Catat**, ketuk **Dari foto**, lalu ambil foto halaman buku catatan atau pilih dari galeri (paling banyak 10 foto sekaligus). Hasilnya tampil per tanggal dan bisa diubah. Tidak ada yang tercatat sebelum **Simpan** ditekan.
+
+- Catatan yang tulisannya meragukan diberi keterangan merah. Yang mungkin sudah tercatat, tarik tunai, pinjaman, dan tanggal yang tidak terbaca tidak dicentang.
+- Foto dikecilkan di perangkat, lalu dikirim lewat `api/baca-foto.mjs` di Vercel ke Google Gemini bersama daftar nama kategori. Aplikasi tidak menyimpan fotonya.
+- Kategori diambil dari catatan lama yang sama persis, lalu pilihan Gemini.
+- Butuh internet dan login Google. Di mode demo, foto tidak dikirim dan hasilnya hanya contoh.
+
+Cara mengaktifkan:
+
+1. Buat kunci di https://aistudio.google.com/apikey.
+2. Di Vercel, buka proyek ini → **Settings → Environment Variables**, lalu tambahkan `GEMINI_API_KEY` (kunci tadi) dan `FOTO_EMAIL` (email pemilik buku). Semua anggota buku itu ikut bisa memakainya; buku orang lain tidak. `GEMINI_MODEL` opsional, untuk mengganti model.
+3. Buat deployment baru supaya nilainya terpakai.
+
+> Jangan menaruh kunci Gemini di `config.js` atau file lain di repositori, karena repositori ini publik.
+
 ## Biaya transfer
 
 Saat mencatat **pengeluaran** atau **transfer**, centang **Ada biaya transfer**, lalu isi biayanya atau ketuk tombol cepat **BI-FAST Rp 2.500** / **Online Rp 6.500**. Biaya dicatat sebagai pengeluaran tersendiri di kategori **Biaya admin & transfer**, diambil dari akun yang sama, dan tampil sebagai baris "↳ Biaya" di bawah transaksinya. Biaya ikut berubah atau terhapus bersama transaksi utama, dan ikut tersimpan di transaksi favorit.
@@ -196,6 +213,7 @@ Kalau tampilan lama masih muncul di HP, tutup lalu buka lagi aplikasinya agar se
 |---|---|
 | `index.html` | Seluruh aplikasi (HTML, CSS, JavaScript) |
 | `kalimat.js` | Pembaca kalimat untuk **Tulis dengan kalimat** |
+| `api/baca-foto.mjs` | Fungsi Vercel yang meneruskan foto ke Gemini untuk **Catat dari foto** |
 | `config.js` | Konfigurasi Firebase. Kalau dikosongkan, data hanya tersimpan di perangkat. |
 | `firestore.rules` | Aturan keamanan Firestore (salin ke Firebase Console) |
 | `manifest.json`, `sw.js`, `icon-*.png` | PWA: instal ke layar utama dan mode tanpa sinyal |

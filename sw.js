@@ -1,5 +1,5 @@
 // Service worker: aplikasi tetap terbuka saat tidak ada sinyal.
-const CACHE = "bukukas-v7";
+const CACHE = "bukukas-v8";
 const SHELL = ["./", "index.html", "config.js", "kalimat.js", "demo.js", "manifest.json", "icon-192.png", "icon-512.png"];
 self.addEventListener("install", e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL))); self.skipWaiting(); });
 self.addEventListener("activate", e => {
