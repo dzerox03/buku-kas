@@ -1253,7 +1253,7 @@ function fotoForm(d){
   if(!DEMO&&(!fbUser||!book)){toast("Masuk dengan Google dulu untuk mencatat dari foto",false);return}
   const bk=DEMO?"demo":book.id;if(FT.buku!==bk){FT.foto=[];FT.buku=bk;FT.acc=null}FT.d=d||today();
   open(`<h3>Catat dari foto</h3>
-  <p class="note" style="margin-top:-4px">${DEMO?"Mode demo: foto tidak dikirim, dan hasilnya hanya contoh.":"Foto halaman buku catatan. Fotonya dikirim ke Google Gemini untuk dibaca. Tidak ada yang tercatat sebelum Anda menekan Simpan."}</p>
+  <p class="note" style="margin-top:-4px">${DEMO?"Mode demo: foto tidak dikirim, dan hasilnya hanya contoh.":"Foto halaman buku catatan. Fotonya dikirim ke Google Gemini versi gratis: Google boleh memakainya untuk mengembangkan produknya. Tidak ada yang tercatat sebelum Anda menekan Simpan."}</p>
   <div class="ftf"><label class="btn"><input type="file" id="ftK" accept="image/*" capture="environment"><span>Ambil foto</span></label><label class="btn"><input type="file" id="ftP" accept="image/*" multiple><span>Pilih dari galeri</span></label></div>
   <div id="ftAcc" hidden>${accSel("ftA",FT.acc,"Akun untuk semua transaksi")}</div>
   <div id="ftL"></div><p class="note num" id="ftSum" aria-live="polite"></p>

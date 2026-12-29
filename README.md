@@ -148,6 +148,7 @@ Di formulir **+ Catat**, ketuk **Dari foto**, lalu ambil foto halaman buku catat
 
 - Catatan yang tulisannya meragukan diberi keterangan merah. Yang mungkin sudah tercatat, tarik tunai, pinjaman, dan tanggal yang tidak terbaca tidak dicentang.
 - Foto dikecilkan di perangkat, lalu dikirim lewat `api/baca-foto.mjs` di Vercel ke Google Gemini bersama daftar nama kategori. Aplikasi tidak menyimpan fotonya.
+- Dipakai Gemini versi gratis. Menurut ketentuannya, Google boleh memakai foto untuk mengembangkan produknya dan petugasnya bisa membacanya. Bila pindah ke versi berbayar, ubah juga keterangan di `fotoForm`.
 - Kategori diambil dari catatan lama yang sama persis, lalu pilihan Gemini.
 - Butuh internet dan login Google. Di mode demo, foto tidak dikirim dan hasilnya hanya contoh.
 
