@@ -126,6 +126,7 @@ Di formulir tiap transaksi rutin (pengeluaran, pemasukan, atau cicilan), centang
 
 - **Transaksi favorit:** centang **Simpan sebagai favorit** saat mencatat. Tombolnya muncul di atas Ringkasan dan Transaksi, dan sekali ketuk langsung tercatat hari ini dengan akun dan kategorinya (bisa diurungkan). Di formulir **+ Catat**, tombol favorit hanya mengisi formulir supaya jumlahnya bisa diubah dulu. Favorit diatur di **Pengaturan → Transaksi favorit**.
 - **Kalender:** di tab Transaksi, ketuk ikon kalender di sebelah nama bulan untuk melihat pemasukan dan pengeluaran tiap tanggal. Ketuk tanggal untuk melihat transaksinya. **+ Catat** dan tombol favorit akan memakai tanggal yang dipilih.
+- **Geser pindah tab:** geser layar ke kiri untuk tab berikutnya, ke kanan untuk tab sebelumnya. Tombol favorit, grafik kekayaan bersih, dan tabel lebar tetap memakai geserannya sendiri; saat formulir atau Pengaturan terbuka, tab tidak berpindah.
 
 ## Catat dengan kalimat
 
