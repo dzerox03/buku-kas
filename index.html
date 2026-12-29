@@ -381,6 +381,7 @@ nav.tabs .in{scrollbar-width:none}nav.tabs .in::-webkit-scrollbar{display:none}
 .ov[hidden]{display:none}
 /* selama formulir terbuka, hanya formulir yang bergulir (di layar lebar formulir jadi panel samping, halaman tetap bisa digulir) */
 .ov,.sheet{overscroll-behavior:contain}
+body.pg .sheet{overscroll-behavior:auto} /* di Pengaturan yang bergulir adalah .ov; contain di .sheet menahan geserannya */
 @media(max-width:1099.98px){body.pop{overflow:hidden}}
 .sheet{background:var(--bg);width:min(560px,100%);max-height:calc(92vh/var(--z,1));overflow:auto;border-radius:18px 18px 0 0;padding:18px 18px 24px;animation:up .2s ease-out}
 @media(min-width:640px){.ov{align-items:center}.sheet{border-radius:18px}}
