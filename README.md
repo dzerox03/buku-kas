@@ -198,6 +198,12 @@ Firestore menghitung setiap catatan yang diunduh sebagai satu pembacaan. Supaya 
 
 `firestore.rules` tidak berubah.
 
+## Hapus akun dan kebijakan privasi
+
+- **Pengaturan → Hapus akun** menghapus akun login, buku milik pengguna, dan semua catatannya, lalu mengeluarkan pengguna dari buku orang lain. Google meminta masuk ulang kalau login terakhir sudah lebih dari 4 menit.
+- Fitur ini memerlukan `firestore.rules` versi terbaru. Sebelum aturan itu di-**Publish**, tombolnya hanya menampilkan pesan dan tidak menghapus apa pun.
+- `privasi.html` adalah kebijakan privasi, dan `hapus-akun.html` adalah halaman penghapusan akun untuk Play Console. Perbarui `privasi.html` setiap kali ada data atau layanan baru.
+
 ## 6. Instal di HP atau tablet
 
 Buka alamat Vercel di Chrome, ketuk menu ⋮, lalu pilih **Instal aplikasi**. Aplikasi tetap bisa dibuka dan mencatat tanpa sinyal, dan data disinkronkan ke Firebase begitu online lagi.
@@ -217,5 +223,6 @@ Kalau tampilan lama masih muncul di HP, tutup lalu buka lagi aplikasinya agar se
 | `api/baca-foto.mjs` | Fungsi Vercel yang meneruskan foto ke Gemini untuk **Catat dari foto** |
 | `config.js` | Konfigurasi Firebase. Kalau dikosongkan, data hanya tersimpan di perangkat. |
 | `firestore.rules` | Aturan keamanan Firestore (salin ke Firebase Console) |
+| `privasi.html`, `hapus-akun.html` | Kebijakan privasi dan halaman hapus akun |
 | `manifest.json`, `sw.js`, `icon-*.png` | PWA: instal ke layar utama dan mode tanpa sinyal |
 | `vercel.json` | Pengaturan header Vercel, supaya `sw.js` dan `config.js` selalu yang terbaru |

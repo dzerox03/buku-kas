@@ -557,6 +557,7 @@ body.pg .sheet .x.back{--p:max(5vw,16px);display:flex;width:calc(100% + 2*var(--
 .nba input,.nba select{min-height:40px;border:1px solid var(--line);border-radius:10px;padding:6px 10px;background:var(--card);font-size:14px;width:100%}.nba .n{grid-column:1}.nba .ib{width:40px;height:40px;grid-column:2;grid-row:1}.nba .f2{grid-column:1/3}.nba input.num{text-align:right}
 @supports (-webkit-touch-callout:none){.nba input,.nba select{font-size:16px}}
 #nbY:disabled{opacity:.45}
+#haY:disabled{opacity:.45;cursor:default}
 .wrn{border:1px solid var(--red);border-radius:12px;padding:10px 12px;font-size:13px;margin:0 0 12px}
 </style>
 <div id="lock" role="dialog" aria-modal="true" aria-label="Aplikasi terkunci"></div>
@@ -1619,14 +1620,15 @@ function setForm(){pageNext=true;pgSet={lv:0,par:null};
   <div class="sg">${pick("tema","auto","Mode",[["auto","Ikut perangkat"],["light","Terang"],["dark","Gelap"]])}<div class="so"><p id="so-warna">Tema warna</p><div class="wr" role="group" aria-labelledby="so-warna">${Object.entries(TAMPIL.WARNA).map(([v,[n,c]])=>`<button type="button" data-tk="warna" data-tv="${v}" aria-pressed="${(document.documentElement.dataset.warna||"hijau")===v}"><i style="background:${c}"></i>${n}</button>`).join("")}</div></div>${pick("ukuran","normal","Ukuran tulisan",[["kecil","Kecil"],["normal","Normal"],["besar","Besar"],["terbesar","Terbesar"]])}${pick("sub","on","Subkategori",[["on","Tampilkan"],["off","Sembunyikan"]])}</div>
   <p class="sh">Pencatatan</p>
   <div class="sg">${item("accGo","Akun",accs().length+" akun aktif · total saldo "+rp(totals().saldo))}${item("catGo","Kategori",katSubt())}${item("budGo","Anggaran bulanan",Bn.length?Bn.length+" kategori dibatasi · total "+rp(Bn.reduce((s,x)=>s+x,0)):"Belum diatur")}${item("fvGo","Transaksi favorit",nF?nF+" favorit tersimpan":"Belum ada")}</div>
-  ${U?`<p class="sh">Akun Google</p><div class="sg">${item("usGo",U.t,U.s)}</div>`:""}
+  ${U?`<p class="sh">Akun Google</p><div class="sg">${item("usGo",U.t,U.s)}${fbUser?item("haGo","Hapus akun","Akun, buku kas milik Anda, dan semua catatannya","del"):""}</div>`:""}
   ${DEMO?"":`<p class="sh">Keamanan di perangkat ini</p><div class="sg">${item("pinGo","Kunci PIN",pinRec()?"Aktif":"Belum aktif")}</div>`}
   <p class="sh">Mode demo</p>
   <div class="sg">${DEMO?item("dmGo","Keluar dari mode demo","Kembali ke data asli Anda"):item("dmGo","Coba mode demo","Data contoh 2020–2026. Data asli Anda tidak berubah.")}</div>
   ${DEMO?`<p class="sh">Data</p><div class="sg">${item("nbGo","Mulai buku baru","Coba panduannya dengan data contoh")}</div>`:`<p class="sh">Data</p>
-  <div class="sg">${item("nbGo","Mulai buku baru","Panduan: cadangan, kategori, dan saldo awal")}${item("bkDl","Unduh cadangan",bkSub(),"no")}${item("bkCopy","Salin cadangan","Semua data sebagai teks","no")}${item("bkRestore","Pulihkan dari cadangan")}${item("wipeGo","Hapus semua data","","del")}</div>`}`);
+  <div class="sg">${item("nbGo","Mulai buku baru","Panduan: cadangan, kategori, dan saldo awal")}${item("bkDl","Unduh cadangan",bkSub(),"no")}${item("bkCopy","Salin cadangan","Semua data sebagai teks","no")}${item("bkRestore","Pulihkan dari cadangan")}${item("wipeGo","Hapus semua data","","del")}</div>`}
+  <p class="sh">Tentang</p><div class="sg">${item("prGo","Kebijakan privasi","Data apa yang disimpan dan siapa yang bisa melihatnya")}</div>`);
   $$("[data-tk]").forEach(b=>b.onclick=()=>{TAMPIL.set(b.dataset.tk,b.dataset.tv);$$(`[data-tk=${b.dataset.tk}]`).forEach(x=>x.setAttribute("aria-pressed",x===b));if(b.dataset.tk==="sub"){render();$("#catGo small").textContent=katSubt()}});
-  $("#accGo").onclick=accList;$("#catGo").onclick=()=>catForm();$("#budGo").onclick=budForm;$("#fvGo").onclick=favList;if(U)$("#usGo").onclick=U.go;
+  $("#accGo").onclick=accList;$("#catGo").onclick=()=>catForm();$("#budGo").onclick=budForm;$("#fvGo").onclick=favList;if(U)$("#usGo").onclick=U.go;if($("#haGo"))$("#haGo").onclick=()=>hapusForm();$("#prGo").onclick=()=>{location.href="privasi.html"};
   $("#dmGo").onclick=DEMO?()=>demoSet(false):demoOn;$("#nbGo").onclick=()=>{nb=null;nb1()};if(DEMO)return;
   $("#pinGo").onclick=pinForm;
   $("#bkCopy").onclick=copyBackup;$("#bkRestore").onclick=restoreForm;$("#wipeGo").onclick=wipeForm;
@@ -2015,6 +2017,7 @@ async function ensureOwnBook(u){
   const id="b_"+u.uid,ref=fs.doc("books/"+id);let snap=null;try{snap=await ref.get({source:"server"})}catch(e){}
   // hanya membuat buku bila server memastikan belum ada (jangan menimpa daftar pengguna saat luring)
   if(!snap||snap.exists)return;
+  if(!await akunMasihAda(u))throw {code:"auth/user-not-found"};
   await ref.set({name:"Buku kas "+(u.displayName||myEmail()),owner:u.uid,ownerEmail:myEmail(),emails:[myEmail()],created:Date.now()});
   // pindahkan data lama (users/<uid>/items) ke buku baru
   try{const old=await fs.collection("users/"+u.uid+"/items").get();let bt=fs.batch(),n=0;
@@ -2111,7 +2114,8 @@ async function openBook(id){
   try{localStorage.setItem("bukukas.book",id)}catch(e){}
   const k=sk={id,key:fbUser.uid+"/"+id,own:book.owner===fbUser.uid,c:fs.collection("books/"+id+"/items"),C:null,T:null,penuh:0,rs:""};
   setSync("Menyambungkan…");k.timer=setTimeout(()=>{if(sk===k)setSync("Server belum terjangkau · mode luring")},10000);
-  unsubBook=fs.doc("books/"+id).onSnapshot({includeMetadataChanges:true},d=>{if(sk!==k||!d.exists)return;
+  unsubBook=fs.doc("books/"+id).onSnapshot({includeMetadataChanges:true},d=>{if(sk!==k)return;
+    if(!d.exists){if(k.own&&!d.metadata.fromCache&&fbUser)cekHapus(fbUser);return}
     book={id,...d.data()};const i=books.findIndex(b=>b.id===id);if(i>=0)books[i]=book;
     if(!d.metadata.fromCache&&!d.metadata.hasPendingWrites&&k.C&&!k.bulk&&(book.rs||"")!==k.rs)skPenuh(k)},()=>{});
   const r=await simpanan.ambil(k.key);if(sk!==k)return;
@@ -2144,6 +2148,66 @@ async function startUser(u){
     else bookBanner()},
     e=>{if(e.code==="permission-denied"){setSync("Aturan Firestore belum diperbarui");rulesHint(true)}else toast("Gagal membaca daftar buku: "+(e.code||e.message),false)});
 }
+/* ---------- hapus akun ----------
+   Urutan: keluar dari buku orang lain, keluarkan anggota buku sendiri, hapus semua catatan, hapus dokumen buku, hapus akun login.
+   Akun login terakhir, karena aturan Firestore hanya mengizinkan penghapusan selama masih masuk. Bila terputus, aman diulang. */
+let hapusJalan=false;
+const AKUN_HILANG=/user-not-found|user-token-expired|user-disabled/;
+// akun bisa sudah dihapus dari perangkat lain; token lama masih berlaku sampai 1 jam
+async function akunMasihAda(u){try{await u.reload();return true}catch(e){if(!AKUN_HILANG.test(e.code||""))return true;toast("Akun ini sudah dihapus",false);firebase.auth().signOut().catch(()=>{});return false}}
+// di perangkat lain, bukunya hilang beberapa saat sebelum akunnya
+async function cekHapus(u){for(const d of[0,4,15,60]){await new Promise(r=>setTimeout(r,d*1000));if(fbUser!==u||hapusJalan||!await akunMasihAda(u))return}}
+const batasWaktu=(p,ms,t)=>Promise.race([p,new Promise((_,no)=>setTimeout(()=>no(new Error(t)),ms))]);
+async function hapusIsi(ref,ids,say){const idL=await ids();for(let i=0;i<idL.length;i+=400){const bt=fs.batch();idL.slice(i,i+400).forEach(x=>bt.delete(ref.doc(x)));await bt.commit();say(Math.min(i+400,idL.length)+" dari "+idL.length+" catatan dihapus…")}return idL.length}
+async function hapusAkun(say){const u=fbUser,me=myEmail(),FV=firebase.firestore.FieldValue,srv={source:"server"},id="b_"+u.uid,ref=fs.doc("books/"+id);
+  say("Memeriksa sambungan…");
+  // dokumen ini hanya boleh dibaca bila firestore.rules yang mendukung hapus akun sudah dipasang
+  try{await batasWaktu(fs.doc("aturan/hapus-akun").get(srv),15000,"tidak ada sambungan internet")}catch(e){if(e.code==="permission-denied")throw new Error("fitur ini belum diaktifkan di server. Belum ada yang dihapus");throw e}
+  await batasWaktu(fs.waitForPendingWrites(),15000,"masih ada catatan yang belum terkirim");
+  const B=await fs.collection("books").where("emails","array-contains",me).get(srv);
+  hapusJalan=true;clearTimeout(nwTm);if(skTm){clearTimeout(skTm);skTm=null}skTutup();[unsub,unsubBook,unsubBooks].forEach(f=>f&&f());unsub=unsubBook=unsubBooks=null;col=null;ready=false;
+  for(const d of B.docs)if(d.id!==id)await d.ref.update({emails:FV.arrayRemove(me)});
+  if(B.docs.some(d=>d.id===id)){say("Menghapus catatan…");await ref.update({emails:[me]});
+    const baca=async()=>(await skRest({id},"runQuery",{structuredQuery:{from:[{collectionId:"items"}],select:{fields:[{fieldPath:"__name__"}]}}})).filter(x=>x.document).map(x=>x.document.name.split("/").pop());
+    while(await hapusIsi(ref.collection("items"),baca,say));
+    await ref.delete()}
+  const lama=fs.collection("users/"+u.uid+"/items");await hapusIsi(lama,async()=>(await lama.get(srv)).docs.map(d=>d.id),()=>{});
+  say("Menghapus akun…");await u.delete();
+  await simpanan.kosongkan();
+  try{for(const k of Object.keys(localStorage))if(/^bukukas\.(book|acc|pin|pinx|bknanti|seen\..*)$/.test(k))localStorage.removeItem(k);sessionStorage.removeItem("bukukas.hapus")}catch(e){}
+  try{await fs.terminate();await fs.clearPersistence()}catch(e){console.warn("cache",e)}}
+// Firebase hanya mau menghapus akun yang baru saja masuk, jadi pemilik HP diminta masuk ulang dulu
+async function baruMasuk(){const t=await fbUser.getIdTokenResult();return Date.now()-new Date(t.authTime).getTime()<24e4}
+async function masukUlang(){const pr=new firebase.auth.GoogleAuthProvider();pr.setCustomParameters({login_hint:myEmail()});
+  const alih=()=>{try{sessionStorage.setItem("bukukas.hapus","1")}catch(e){}return fbUser.reauthenticateWithRedirect(pr).then(()=>new Promise(()=>{}))},viaSelf=FB.authDomain===location.host;
+  if(viaSelf&&matchMedia("(any-pointer:coarse)").matches)return alih();
+  try{await fbUser.reauthenticateWithPopup(pr)}catch(e){if(viaSelf&&/popup-blocked|operation-not-supported/.test(e.code||""))return alih();
+    throw new Error(/user-mismatch/.test(e.code||"")?"akun Google yang dipilih berbeda. Pilih "+myEmail():/popup-closed|cancelled-popup/.test(e.code||"")?"masuk ulang dibatalkan":/popup-blocked/.test(e.code||"")?"jendela Google diblokir browser. Izinkan popup untuk alamat ini":e.code||e.message)}}
+function hapusForm(){if(!fbUser){toast("Masuk dengan Google dulu",false);return setForm()}
+  const own=books.find(b=>b.id==="b_"+fbUser.uid),ang=(own?.emails||[]).filter(e=>e!==myEmail()),lain=books.filter(b=>b.owner!==fbUser.uid),buka=sk&&sk.own&&ready,c=k=>all(k).length;
+  pageNext=true;pgSet={lv:1,par:setForm};open(`<h3>Hapus akun</h3>
+  <p>Akun <b style="overflow-wrap:anywhere">${esc(fbUser.email||"")}</b> akan dihapus <b>permanen</b> dan tidak bisa dikembalikan. Yang ikut dihapus:</p>
+  <ul class="note" style="margin:0 0 12px;padding-left:18px"><li>Buku kas milik Anda beserta semua isinya${buka?`: ${c("tx")} transaksi, ${c("as")} aset, ${c("lo")} utang piutang, dan lainnya`:""}.</li><li>Data login Anda di Buku Kas. Akun Google Anda sendiri tidak terpengaruh.</li>${lain.length?`<li>Akses Anda ke ${lain.map(b=>esc(b.ownerEmail||b.name||"buku bersama")).join(", ")}. Bukunya tetap ada, termasuk catatan yang pernah Anda tulis di sana.</li>`:""}</ul>
+  ${ang.length?`<div class="wrn"><b>${ang.map(esc).join(", ")}</b> juga memakai buku ini dan akan kehilangan semua isinya.</div>`:""}
+  ${buka?'<button type="button" class="btn" id="haBk" style="margin-bottom:12px">Unduh cadangan dulu</button>':own?'<p class="note">Untuk mengunduh cadangan, buka dulu buku milik Anda lewat Pengguna buku ini.</p>':""}
+  <div class="f"><label for="haT">Ketik <b>HAPUS AKUN</b> untuk mengonfirmasi</label><input id="haT" autocomplete="off" autocapitalize="characters"></div>
+  <p class="note" id="haP" role="status">Anda mungkin diminta masuk ulang dengan Google.</p>
+  <div class="acts"><button type="button" class="btn" data-x>Batal</button><button class="btn" id="haY" disabled style="background:var(--red);color:light-dark(#fff,#2a0504);border-color:var(--red)">Hapus akun</button></div>`);
+  const yes=()=>$("#haT").value.trim().replace(/\s+/g," ").toUpperCase()==="HAPUS AKUN",say=t=>{if($("#haP"))$("#haP").textContent=t};
+  $("#haT").oninput=()=>$("#haY").disabled=!yes();if($("#haBk"))$("#haBk").onclick=()=>bkUnduh();
+  $("#sheet").onsubmit=async e=>{e.preventDefault();if(!yes()||sibuk)return;const u=fbUser;sibuk=true;$("#haY").disabled=true;$("#haT").disabled=true;
+    try{if(!await baruMasuk()){say("Masuk ulang dengan Google untuk melanjutkan…");await masukUlang()}
+      await hapusAkun(say);
+      try{sessionStorage.setItem("bukukas.terhapus","1")}catch(x){}history.replaceState(null,"","#ringkasan");location.reload()}
+    catch(x){console.error(x);sibuk=false;const mulai=hapusJalan;hapusJalan=false;
+      if(!fbUser){close("ringkasan");toast("Akun sudah dihapus",false);return}
+      if($("#haY")){$("#haT").disabled=false;$("#haY").disabled=false}
+      say("Gagal: "+(x.code||x.message)+"."+(mulai?" Sebagian data mungkin sudah terhapus. Tekan Hapus akun lagi untuk menyelesaikannya.":""));
+      if(mulai)startUser(u).catch(()=>{})}}}
+// dibuka dari halaman hapus-akun.html, atau kembali dari masuk ulang Google
+let mauHapus=false;try{mauHapus=location.hash==="#hapus-akun"||sessionStorage.getItem("bukukas.hapus")==="1";if(mauHapus)sessionStorage.setItem("bukukas.hapus","1");
+  if(sessionStorage.getItem("bukukas.terhapus")){sessionStorage.removeItem("bukukas.terhapus");setTimeout(()=>toast("Akun dan semua datanya sudah dihapus",false),600)}}catch(e){}
+function hapusLanjut(){if(!mauHapus||!fbUser||hapusJalan)return;mauHapus=false;try{sessionStorage.removeItem("bukukas.hapus")}catch(e){}openSettings(hapusForm)}
 window.__byEmail=()=>fbUser?myEmail():DEMO?DEMO_ORANG[0]:"";
 // tulis banyak dokumen sekaligus (pemulihan cadangan besar) dengan batch Firestore
 // hapus banyak dokumen sekaligus dengan batch Firestore
@@ -2194,9 +2258,9 @@ if(useFB)(async()=>{try{
   firebase.auth().getRedirectResult().then(pinLupaHasil).catch(e=>toast("Gagal masuk: "+(e.code||e.message),false));
   firebase.auth().onAuthStateChanged(u=>{
     skTutup();[unsub,unsubBook,unsubBooks].forEach(f=>f&&f());unsub=unsubBook=unsubBooks=null;col=null;ready=false;fbUser=u;authOk=true;book=null;books=[];
-    if(!u){simpanan.kosongkan();S=new Map();lsLoad();render();setSync("Di perangkat ini · belum masuk");loginBanner(true);$("#inbox .bk")?.remove();rtAuto();return}
+    if(!u){simpanan.kosongkan();S=new Map();lsLoad();render();setSync("Di perangkat ini · belum masuk");loginBanner(true);$("#inbox .bk")?.remove();rtAuto();if(mauHapus)toast("Masuk dengan Google dulu untuk menghapus akun",false);return}
     loginBanner(false);rulesHint(false);setSync("Menyambungkan…");S=new Map();lsLoad();render();
-    startUser(u).catch(e=>{setSync("Gagal tersambung: "+(e.code||"error"));toast("Firebase menolak akses. Periksa aturan Firestore (versi terbaru di firestore.rules).",false)});
+    startUser(u).then(()=>setTimeout(hapusLanjut,800)).catch(e=>{if(AKUN_HILANG.test(e.code||""))return;setSync("Gagal tersambung: "+(e.code||"error"));toast("Firebase menolak akses. Periksa aturan Firestore (versi terbaru di firestore.rules).",false)});
   });
 }catch(e){authOk=true;setSync("Firebase gagal dimuat · data di perangkat ini");console.error(e);rtAuto()}})();
 else{authOk=true;render();rtAuto()}

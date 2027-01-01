@@ -24,11 +24,17 @@ service cloud.firestore {
         && request.resource.data.ownerEmail == resource.data.ownerEmail
         && resource.data.ownerEmail in request.resource.data.emails
         && request.resource.data.emails.size() <= 20;
-      allow delete: if false;
+      // Hanya pemilik yang bisa menghapus bukunya (fitur Hapus akun).
+      allow delete: if signedIn() && resource.data.owner == request.auth.uid;
 
       match /items/{itemId} {
         allow read, write: if isMember(bookId);
       }
+    }
+
+    // Penanda bahwa aturan ini sudah dipasang. Aplikasi memeriksanya sebelum mulai menghapus akun.
+    match /aturan/{nama} {
+      allow get: if signedIn() && nama == 'hapus-akun';
     }
 
     // Data versi lama (sebelum fitur buku bersama), hanya untuk dipindahkan otomatis.

@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="icon-192.png">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0d0d0d);--ink:light-dark(#0b0b10,#f0f0f0);--mut:light-dark(#5b6168,#a8a8a8);--line:light-dark(#e3e7e5,#2e2e2e);--gd:light-dark(#007a47,#3fd18f)}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.6 system-ui,sans-serif;overflow-wrap:anywhere}
+main{max-width:680px;margin:0 auto;padding:20px 16px 60px}h1{font-size:22px;line-height:1.3;margin:12px 0 4px}h2{font-size:16px;margin:26px 0 6px}
+p,ul,ol{margin:0 0 10px}ul,ol{padding-left:20px}li{margin:3px 0}a{color:var(--gd)}.m{color:var(--mut);font-size:13px}
+.b{display:inline-block;margin:6px 0 12px;padding:11px 18px;border-radius:10px;background:light-dark(#b3261e,#ff9a90);color:light-dark(#fff,#2a0504);text-decoration:none;font-weight:600}
+:focus-visible{outline:3px solid #00a862;outline-offset:2px}
+</style>
+<title>Kebijakan Privasi Buku Kas Pribadi</title>
+</head>
+<body><main>
+<a href="./">‹ Buku Kas</a>
+<h1>Kebijakan Privasi Buku Kas Pribadi</h1>
+<p class="m">Berlaku mulai 2 Januari 2027</p>
+<p>Buku Kas Pribadi adalah aplikasi pencatat keuangan yang dikembangkan oleh dzerox03 ("kami"). Halaman ini menjelaskan data apa yang disimpan, untuk apa, siapa yang bisa melihatnya, dan cara menghapusnya.</p>
+<p><b>Ringkasnya:</b> data dipakai hanya untuk menjalankan aplikasi. Tidak ada iklan, tidak ada pelacak, dan data Anda tidak dijual.</p>
+
+<h2>Data yang disimpan</h2>
+<ul>
+<li><b>Data akun Google:</b> nama, alamat email, foto profil, dan nomor pengenal akun, yang diterima saat Anda masuk dengan Google. Kami tidak menerima kata sandi Anda.</li>
+<li><b>Catatan keuangan yang Anda isi:</b> transaksi, akun dan saldonya, aset, rencana, tagihan rutin, utang piutang (termasuk nama orang yang Anda tulis), anggaran, kategori, dan keterangan.</li>
+<li><b>Buku bersama:</b> email orang yang Anda tambahkan, serta email pencatat dan pengubah terakhir di setiap catatan.</li>
+<li><b>Data teknis:</b> alamat IP dan jenis browser, yang dicatat otomatis oleh penyedia layanan di bawah ini.</li>
+</ul>
+<p>Aplikasi tidak meminta akses ke rekening bank, kontak, SMS, atau lokasi Anda.</p>
+
+<h2>Kalau dipakai tanpa masuk</h2>
+<p>Catatan hanya tersimpan di browser perangkat Anda dan tidak dikirim ke server kami.</p>
+
+<h2>Untuk apa data dipakai</h2>
+<ul>
+<li>Menyimpan catatan dan menampilkannya di semua perangkat Anda.</li>
+<li>Mengenali pemilik dan anggota buku bersama.</li>
+<li>Menjaga keamanan dan mengatasi gangguan.</li>
+</ul>
+
+<h2>Siapa yang bisa melihatnya</h2>
+<ul>
+<li><b>Anda dan orang yang ditambahkan ke buku Anda.</b> Semua anggota buku bisa melihat, mengubah, dan menghapus isinya, serta menambah anggota lain.</li>
+<li><b>Pengembang aplikasi.</b> Catatan tidak dienkripsi dari ujung ke ujung, sehingga pengembang secara teknis bisa membukanya lewat pengelola database. Kami hanya melakukannya bila diperlukan untuk mengatasi gangguan, memenuhi permintaan Anda, atau mematuhi hukum.</li>
+<li><b>Penyedia layanan</b> yang menjalankan aplikasi:
+<ul>
+<li>Google Firebase, untuk login dan penyimpanan data (<a href="https://firebase.google.com/support/privacy">penjelasan privasi Firebase</a>). Data login diproses di Amerika Serikat.</li>
+<li>Vercel dan GitHub Pages, untuk menayangkan aplikasi.</li>
+<li>Google Fonts, untuk huruf yang dipakai di tampilan.</li>
+<li>Google Gemini, hanya untuk fitur foto di bawah ini.</li>
+</ul></li>
+</ul>
+
+<h2>Fitur Catat dari foto</h2>
+<p>Fitur ini hanya aktif untuk buku yang diizinkan pengembang. Bila Anda memilih foto di fitur ini, fotonya beserta daftar kategori Anda dikirim lewat server kami di Vercel ke Google Gemini versi gratis untuk dibaca. Kami tidak menyimpan fotonya. Google dapat memakai foto itu untuk mengembangkan produknya, dan petugasnya dapat meninjaunya, sesuai <a href="https://ai.google.dev/gemini-api/terms">ketentuan Gemini API</a>. Jangan kirim foto yang memuat data rahasia.</p>
+
+<h2>Keamanan</h2>
+<p>Data dikirim lewat sambungan terenkripsi (HTTPS) dan disimpan terenkripsi di server Google. Aturan akses di server memastikan sebuah buku hanya bisa dibuka oleh email yang terdaftar di buku itu. Kunci PIN hanya mengunci tampilan aplikasi dan tidak mengenkripsi data di perangkat. Tidak ada sistem yang sepenuhnya bebas risiko.</p>
+
+<h2>Salinan di perangkat</h2>
+<p>Supaya bisa dibuka tanpa sinyal, aplikasi menyimpan salinan catatan di browser Anda. Setelah keluar akun, sebagian salinan dapat tertinggal. Kalau memakai perangkat milik orang lain, hapus juga data situs ini di pengaturan browser.</p>
+
+<h2>Berapa lama data disimpan</h2>
+<ul>
+<li>Data disimpan selama akun Anda masih ada.</li>
+<li>Satu catatan yang Anda hapus langsung dikosongkan isinya. Penanda tanpa isi dapat tersisa di server supaya perangkat lain ikut menghapusnya.</li>
+<li>Saat akun dihapus, data login dan buku milik Anda langsung dihapus dari database. Google dapat menyimpan data login di sistem cadangannya hingga 180 hari dan catatan alamat IP selama beberapa minggu.</li>
+</ul>
+
+<h2 id="hapus">Hak Anda dan cara menghapus data</h2>
+<ul>
+<li><b>Melihat dan memperbaiki:</b> langsung di aplikasi.</li>
+<li><b>Mengambil salinan:</b> Pengaturan → Unduh cadangan.</li>
+<li><b>Menghapus akun dan data:</b> Pengaturan → Hapus akun, atau lewat <a href="hapus-akun.html">halaman hapus akun</a>.</li>
+</ul>
+<p>Catatan yang pernah Anda tulis di buku milik orang lain tetap ada di buku itu beserta email Anda sebagai pencatatnya. Minta pemilik buku menghapusnya, atau hubungi kami.</p>
+
+<h2>Anak-anak</h2>
+<p>Aplikasi ini tidak ditujukan untuk anak di bawah 13 tahun.</p>
+
+<h2>Perubahan dan kontak</h2>
+<p>Kalau kebijakan ini berubah, tanggal di bagian atas ikut diperbarui. Untuk pertanyaan atau permintaan tentang data Anda, hubungi kami lewat <a href="https://github.com/dzerox03/buku-kas/issues">halaman masukan Buku Kas</a>. Halaman itu bisa dibaca umum, jadi jangan tulis data pribadi di sana.</p>
+</main></body>
+</html>
