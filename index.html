@@ -71,7 +71,11 @@ button,input,select,textarea{font:inherit;color:inherit}
 #syncB[data-s=busy] svg{animation:syp 1.2s ease-in-out infinite alternate}@keyframes syp{to{opacity:.35}}
 #syncB[data-s=warn]{color:var(--red);font-size:12px;line-height:1.25;text-align:left}#syncB[data-s=warn] #sync{display:block}
 #syncB[data-s=warn] .no{display:inline}#syncB:not([data-s=ok]) .yes{display:none}
-.inout{display:flex;flex-wrap:wrap;gap:2px 18px;font-size:14px;color:var(--mut);margin:-6px 0 16px}.inout b{color:var(--ink);margin-left:4px}.inout b.in{color:var(--ind)}
+/* kotak kas masuk dan keluar di Ringkasan: selalu warna tema; --n = jumlah huruf angka, supaya angka panjang mengecil dan tetap satu baris */
+.inout{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:0 0 10px}
+.inout>div{container-type:inline-size;padding:10px 12px 11px;border-radius:14px;background:light-dark(var(--hd),var(--g));color:#04140c}
+.inout span{display:flex;align-items:center;gap:5px;font-size:15px;font-weight:600;line-height:1.3}.inout svg{flex:none}
+.inout b{display:block;line-height:1.25;font-size:24px;font-size:clamp(11px,calc(100cqw/(var(--n,1)*.58)),32px)}.inout small{margin-left:auto;font-size:13px}
 .wealth a{color:inherit;text-decoration:none}.wealth a span{color:var(--gd)}
 </style>
 <header class="appbar"><div class="in">
@@ -142,7 +146,7 @@ h2{font-size:20px;margin:24px 0 10px}
 <section id="v-ringkasan">
   <div class="favbar" hidden></div>
   <div class="monthbar"><button class="ib mprev" aria-label="Bulan sebelumnya">‹</button><b class="mlabel"></b><button class="ib mnext" aria-label="Bulan berikutnya">›</button></div>
-  <div class="inout"><span>Masuk<b class="num in" id="hIn">Rp 0</b></span><span>Keluar<b class="num" id="hOut">Rp 0</b></span></div>
+  <div class="inout"><div><span><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v16M5 13l7 7 7-7"/></svg>Masuk<small>Rp</small></span><b class="num" id="hIn">0</b></div><div><span><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20V4M5 11l7-7 7 7"/></svg>Keluar<small>Rp</small></span><b class="num" id="hOut">0</b></div></div>
   <div class="panel rtmini" id="rtMini" hidden></div>
   <div class="panel" id="budPanel" style="margin-bottom:10px" hidden></div>
   <div class="grid2">
@@ -474,14 +478,13 @@ h2{font-size:15px;margin:14px 0 4px}
 .monthbar:not(.txbar){gap:0;margin:-12px 0 2px}.monthbar:not(.txbar) b{font-size:17px;min-width:0;padding:0 2px;white-space:nowrap}
 .monthbar .ib{border:0;background:none;font-size:22px}.monthbar .ib:first-child{margin-left:-14px}
 #v-laporan .monthbar{margin-top:6px}#v-kategori .monthbar{margin-top:-6px}
-.inout{font-size:13px;margin:0 0 10px}
 .favbar{gap:6px;padding:0 0 8px;margin:0;scrollbar-width:none}.fchip{min-height:40px;padding:3px 12px;border-radius:10px;line-height:1.3}.fchip b{font-size:13px}.fchip span{font-size:11px}
 .sumline{font-size:12.5px;gap:2px 14px;margin:2px 0 8px}.tag{font-size:11px;padding:0 6px}
 .prog{height:5px;margin:4px 0 8px}
 .tools{gap:6px;margin-bottom:8px}.tools input,.tools select{height:38px;font-size:14px}
 [data-tb]{width:auto!important;height:36px!important;padding:0 12px;font-size:13px!important;font-weight:500}
 .sm{cursor:pointer;min-height:38px;padding:9px 0;font-size:13px}
-.rtmini{flex-wrap:nowrap;gap:12px;padding:4px 12px;margin-bottom:8px;font-size:13px}.rtmini a{padding:8px 0;flex:none}
+.rtmini{flex-wrap:nowrap;gap:12px;padding:4px 12px;margin-bottom:8px;font-size:13px}.rtmini a{padding:8px 0;flex:none}#loMini{margin:12px 0 0}
 .inb{padding:8px 12px;margin-bottom:10px;font-size:13px}
 .bud{padding:4px 0;font-size:13px;gap:1px 10px}.bud .tr{height:5px}.bud small{font-size:11px}
 .bar{font-size:12.5px;margin:4px 0;gap:8px}.bar .tr{height:7px}.mrow{font-size:12px;margin:5px 0}.mrow .two{gap:2px}.mrow .two i{height:6px}.legend{font-size:12px}
@@ -705,7 +708,7 @@ function shiftM(m,n){let[y,mm]=m.split("-").map(Number);mm+=n;while(mm<1){mm+=12
 /* ---------- tampilan ---------- */
 function render(){
   const T=totals();
-  $("#hIn").textContent=rp(T.mi);$("#hOut").textContent=rp(T.mo);
+  [["#hIn",T.mi],["#hOut",T.mo]].forEach(([q,v])=>{const e=$(q),x=nr(v);e.style.setProperty("--n",x.length);e.textContent=x});
   $("#hAset").textContent=nr(T.aset);$("#hNet").textContent=nr(T.net);
   $$(".mlabel").forEach(e=>e.textContent=mLabel(month));$(".mshort").textContent=nwMl(month);setTimeout(markSel);
   rFav();rAcc(T);rBud();rLap();rNw();nwSave();rKat();rRingkasan(T);rTx();rRt();rLo(T);rAset();rPlan(T);bkRemind();
@@ -764,7 +767,7 @@ function rLo(T){
   const dn=lo.filter(l=>!loLeft(l)&&f(l)).sort((a,b)=>b.d.localeCompare(a.d));
   $("#loDone").innerHTML=dn.length?grp([["piutang","Piutang"],["utang","Utang"]].map(([k,t])=>{const L=dn.filter(l=>l.dir===k);return{head:gh(t,L.length,"",""),rows:L.map(loRow)}})):'<p class="empty">Belum ada.</p>';
   const lateP=np.filter(l=>l.due&&l.due<td);
-  let m=$("#loMini");if(!m){m=document.createElement("div");m.id="loMini";m.className="panel rtmini";$("#rtMini").after(m)}
+  let m=$("#loMini");if(!m){m=document.createElement("div");m.id="loMini";m.className="panel rtmini";$("#v-ringkasan").append(m)}
   m.hidden=!open.length;if(open.length)m.innerHTML=`<span>Piutang <b class="num">${rp(T.recv)}</b> · Utang <b class="num">${rp(T.owe)}</b>${lateP.length?` <span class="tag warn">${lateP.length} piutang lewat janji</span>`:""}</span><a href="#utang">Lihat</a>`;
 }
 // isi kolom tengah: nama, lalu keterangan kecil ([teks] atau [teks,true] untuk peringatan)
