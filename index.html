@@ -780,14 +780,15 @@ function rAcc(T){const L=accs(true).filter(a=>!a.archived||accBal(a.id)),el=$("#
   el.innerHTML=`<div class="tl acc"><div class="dg"><b class="dn gt">Saldo per akun</b><span class="wd n">${L.length}</span><a href="#" id="accMng">Kelola</a><span></span><span class="num do" id="accTot">${rp(T.saldo)}</span></div>${T.alloc?`<p class="note" style="margin:4px 2px">Teralokasi ${rp(T.alloc)} · bebas ${rp(T.free)}</p>`:""}${L.map(a=>{const b=accBal(a.id);return`<button type="button" class="row" data-acf="${esc(a.id)}"><span class="t">${esc(a.name)}${ACC_T[a.type]===a.name?"":`<small>${esc(ACC_T[a.type]||"Lainnya")}</small>`}</span><span class="amt${b<0?" neg":b?"":" nol"}">${rp(b)}</span></button>`}).join("")}</div>`;
   $("#accMng").onclick=e=>{e.preventDefault();accList()};
   el.querySelectorAll("[data-acf]").forEach(b=>b.onclick=()=>{$("#fAcc").innerHTML=`<option value="${esc(b.dataset.acf)}"></option>`;$("#fAcc").value=b.dataset.acf;rTx();location.hash="transaksi";scrollTo(0,0)})}
-function rBud(){const B=bud(),cats=Object.keys(B).filter(c=>B[c]>0),el=$("#budPanel");el.hidden=!cats.length;if(!cats.length)return;
+function rBud(){const B=bud(),cats=Object.keys(B).filter(c=>B[c]>0),el=$("#budPanel"),atur=()=>openSettings(()=>budForm(true));el.hidden=false;
+  if(!cats.length){el.innerHTML=`<h3>Anggaran bulanan</h3><p class="note" style="margin:0 0 10px">Tentukan batas belanja per kategori, misalnya Makan &amp; Minum Rp 1.500.000. Yang sudah terpakai dan sisanya tampil di sini setiap bulan.</p><button type="button" class="btn p" id="budMulai">Atur anggaran</button>`;$("#budMulai").onclick=atur;return}
   const rows=cats.map(c=>{const sp=spentCat(month,c);return{c,b:B[c],sp,r:sp/B[c]}}).sort((a,b)=>b.r-a.r);
   const tb=rows.reduce((s,x)=>s+x.b,0),ts=rows.reduce((s,x)=>s+x.sp,0);
   const col=r=>r>1?"var(--red)":r>=.8?"#e8a33d":"var(--in)";
   el.innerHTML=`<h3 style="display:flex;justify-content:space-between;gap:10px;align-items:baseline">Anggaran ${mLabel(month)}<a href="#" id="budMng" style="font-size:14px;color:var(--gd)">Atur</a></h3>
   <div class="bud tot"><span><b>Total</b></span><span class="num">${rp(ts)} / ${rp(tb)}</span><span class="tr"><i style="width:${Math.min(100,ts/tb*100)}%;background:${col(ts/tb)}"></i></span><small>${ts<=tb?"Sisa "+rp(tb-ts):"Lebih "+rp(ts-tb)}</small></div>
   ${rows.map(x=>`<div class="bud"><span>${esc(x.c)}</span><span class="num">${rp(x.sp)} / ${rp(x.b)}</span><span class="tr"><i style="width:${Math.min(100,x.r*100)}%;background:${col(x.r)}"></i></span><small${x.r>1?' style="color:var(--red)"':""}>${x.r>1?"Lebih "+rp(x.sp-x.b):"Sisa "+rp(x.b-x.sp)}${x.r>=.8&&x.r<=1?" · hampir habis":""}</small></div>`).join("")}`;
-  $("#budMng").onclick=e=>{e.preventDefault();openSettings(()=>budForm())}}
+  $("#budMng").onclick=e=>{e.preventDefault();atur()}}
 let year=+today().slice(0,4);
 const nr=n=>(n<0?"−":"")+nf.format(Math.round(Math.abs(n)));
 function lapData(y){const M=[...Array(12)].map((_,i)=>({m:y+"-"+String(i+1).padStart(2,"0"),i:0,o:0})),cat={},sub={};
@@ -1585,7 +1586,8 @@ function accForm(a={}){pgSet={lv:2,par:accList};pageNext=document.body.classList
     if(o.archived&&accs().filter(x=>x.id!==a.id).length<1){toast("Sisakan minimal satu akun aktif",false);return}
     put(a.id||nid("ac"),o);render();accList();toast("Akun disimpan",false)};
 }
-function budForm(){pageNext=true;
+// dariR===true: dibuka dari Ringkasan, jadi setelah Simpan kembali ke sana
+function budForm(dariR){pageNext=true;
   const B=bud(),cm=today().slice(0,7),avg=c=>{let s=0;for(let i=1;i<=3;i++)s+=spentCat(shiftM(cm,-i),c);return Math.round(s/3/10000)*10000};
   open(`<h3>Anggaran bulanan</h3><p class="note" style="margin-top:-6px">Batas pengeluaran per kategori setiap bulan. Kosongkan kategori yang tidak ingin dibatasi. Kemajuannya tampil di Ringkasan.</p>
   <div id="bdL">${catOut().map((c,i)=>`<div class="budin"><label for="bd${i}">${esc(c)}</label><input id="bd${i}" data-c="${esc(c)}" inputmode="numeric" placeholder="—" value="${B[c]?nf.format(B[c]):""}"><small>Rata-rata 3 bulan terakhir ${rp(avg(c))}</small></div>`).join("")}</div>
@@ -1594,7 +1596,7 @@ function budForm(){pageNext=true;
   const tot=()=>$("#bdT").textContent=rp($$("#bdL input").reduce((s,i)=>s+num(i.value),0));
   $$("#bdL input").forEach(i=>i.addEventListener("input",()=>{const n=num(i.value);i.value=n?nf.format(n):"";tot()}));tot();
   $("#bdAvg").onclick=()=>{$$("#bdL input").forEach(i=>{if(!num(i.value)){const a=avg(i.dataset.c);if(a)i.value=nf.format(a)}});tot();toast("Kolom kosong diisi dari rata-rata 3 bulan terakhir",false)};
-  $("#sheet").onsubmit=e=>{e.preventDefault();const m={};$$("#bdL input").forEach(i=>{const n=num(i.value);if(n)m[i.dataset.c]=n});put("budget",{k:"bg",m});render();setForm();toast("Anggaran disimpan",false)};
+  $("#sheet").onsubmit=e=>{e.preventDefault();const m={};$$("#bdL input").forEach(i=>{const n=num(i.value);if(n)m[i.dataset.c]=n});put("budget",{k:"bg",m});render();dariR===true?close("ringkasan"):setForm();toast("Anggaran disimpan",false)};
 }
 function goldForm(){
   const G=all("as").filter(isGold),gp=S.get("goldprice")||{p:{}},by={};
